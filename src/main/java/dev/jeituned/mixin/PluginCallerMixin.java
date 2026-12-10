@@ -3,6 +3,7 @@ package dev.jeituned.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.jeituned.JeiTunedConfig;
 import dev.jeituned.startup.BackgroundStart;
 import dev.jeituned.startup.ClientWork;
 import mezz.jei.api.IModPlugin;
@@ -29,6 +30,8 @@ public abstract class PluginCallerMixin {
 	private static final long SLOW_CALL_MILLIS = 50;
 	@Unique
 	private static final String REGISTERING_RECIPES = "Registering recipes";
+	@Unique
+	private static final String REGISTERING_INGREDIENTS = "Registering ingredients";
 
 	@WrapOperation(
 		method = "callOnPlugins",
@@ -72,6 +75,12 @@ public abstract class PluginCallerMixin {
 
 	@Unique
 	private static boolean jeituned$isJeiRecipeRegistration(String title, Object plugin) {
-		return REGISTERING_RECIPES.equals(title) && (plugin instanceof VanillaPlugin || plugin instanceof JeiInternalPlugin);
+		if (REGISTERING_RECIPES.equals(title)) {
+			return plugin instanceof VanillaPlugin || plugin instanceof JeiInternalPlugin;
+		}
+		// JEI's item list: each creative tab it builds is handed to the client thread on its own
+		// (ItemStackListFactoryMixin), so the rest of the list can be made here.
+		return REGISTERING_INGREDIENTS.equals(title) && plugin instanceof VanillaPlugin
+			&& JeiTunedConfig.SHARE_CREATIVE_TABS.getAsBoolean();
 	}
 }

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.2-mc1.21.1] - 2026-12-10
+
+### Changed
+- JEI's item list is made on the loader thread, and each creative tab it needs is built on the client
+  thread on its own, in vanilla's order, instead of every tab in one frame. Worst frame while JEI loads,
+  joining a server with a ~290 mod pack: 4.2 s to 1.7 s. Same ingredient list (45028).
+
 ## [1.4.1-mc1.21.1] - 2026-12-10
 
 Backport of 1.4.1 to Minecraft 1.21.1, NeoForge 21.1.265+ and JEI 19.76.x (branch `mc/1.21.1`).

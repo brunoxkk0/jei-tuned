@@ -4,11 +4,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.jeituned.JeiTunedConfig;
 import dev.jeituned.creative.PermissionTracker;
+import dev.jeituned.startup.BackgroundStart;
+import dev.jeituned.startup.ClientWork;
 import mezz.jei.library.plugins.vanilla.ingredients.ItemStackListFactory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.SessionSearchTrees;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +33,9 @@ import java.util.List;
  * <p>JEI can ask for operator items when the creative inventory does not (an operator with the operator
  * items tab off). Then only the tabs that read the permission flag while building are built again with
  * JEI's parameters, and put back to the cached contents once JEI has read them.
+ *
+ * <p>When JEI loads in the background, this runs on the loader thread and each tab is built on the
+ * client thread on its own, one per frame slice, instead of all of them in one frame.
  */
 @Mixin(value = ItemStackListFactory.class, remap = false)
 public abstract class ItemStackListFactoryMixin {
@@ -43,31 +49,24 @@ public abstract class ItemStackListFactoryMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		if (!JeiTunedConfig.SHARE_CREATIVE_TABS.getAsBoolean() || player == null || minecraft.level == null
-			|| !minecraft.isSameThread()
+			|| !(minecraft.isSameThread() || BackgroundStart.isLoaderThread())
 			|| !parameters.enabledFeatures().equals(player.connection.enabledFeatures())
 			|| parameters.holders() != player.level().registryAccess()) {
-			original.call(tab, parameters);
+			jeituned$onClient(() -> original.call(tab, parameters));
 			return;
 		}
 		// What CreativeModeInventoryScreen builds with.
 		boolean screenPermissions = player.canUseGameMasterBlocks() && minecraft.options.operatorItemsTab().get();
 		CreativeModeTab.ItemDisplayParameters cached = CreativeModeTabsAccessor.jeituned$cachedParameters();
 		if (cached == null || cached.needsUpdate(parameters.enabledFeatures(), screenPermissions, parameters.holders())) {
-			PermissionTracker.start();
-			try {
-				CreativeModeTabs.tryRebuildTabContents(parameters.enabledFeatures(), screenPermissions, parameters.holders());
-			} finally {
-				PermissionTracker.stop(CreativeModeTabsAccessor.jeituned$cachedParameters());
-			}
-			jeituned$updateSearchTrees(player, parameters.holders());
-			cached = CreativeModeTabsAccessor.jeituned$cachedParameters();
+			cached = jeituned$rebuildAllTabs(player, parameters.enabledFeatures(), screenPermissions, parameters.holders());
 		}
 		if (parameters.hasPermissions() == screenPermissions) {
 			return;
 		}
 		// Tabs built before this load were not watched, so which ones read the flag is unknown.
 		if (!PermissionTracker.recorded(cached) || PermissionTracker.readPermissions(tab)) {
-			original.call(tab, parameters);
+			jeituned$onClient(() -> original.call(tab, parameters));
 			jeituned$toRestore.add(tab);
 		}
 	}
@@ -81,10 +80,48 @@ public abstract class ItemStackListFactoryMixin {
 		}
 		for (CreativeModeTab tab : jeituned$toRestore) {
 			if (cached != null) {
-				tab.buildContents(cached);
+				jeituned$onClient(() -> tab.buildContents(cached));
 			}
 		}
 		jeituned$toRestore.clear();
+	}
+
+	/**
+	 * {@code CreativeModeTabs.tryRebuildTabContents} plus what CreativeModeInventoryScreen does after it,
+	 * one tab per client-thread call: category tabs first, then the others (the search tab gathers them).
+	 */
+	private static CreativeModeTab.ItemDisplayParameters jeituned$rebuildAllTabs(
+		LocalPlayer player, FeatureFlagSet features, boolean permissions, HolderLookup.Provider holders
+	) {
+		CreativeModeTab.ItemDisplayParameters parameters = new CreativeModeTab.ItemDisplayParameters(features, permissions, holders);
+		List<CreativeModeTab> tabs = new ArrayList<>();
+		CreativeModeTabsAccessor.jeituned$streamAllTabs().filter(tab -> tab.getType() == CreativeModeTab.Type.CATEGORY).forEach(tabs::add);
+		CreativeModeTabsAccessor.jeituned$streamAllTabs().filter(tab -> tab.getType() != CreativeModeTab.Type.CATEGORY).forEach(tabs::add);
+		PermissionTracker.start();
+		try {
+			for (CreativeModeTab tab : tabs) {
+				jeituned$onClient(() -> tab.buildContents(parameters));
+			}
+		} finally {
+			PermissionTracker.stop(parameters);
+		}
+		jeituned$onClient(() -> {
+			CreativeModeTabsAccessor.jeituned$setCachedParameters(parameters);
+			jeituned$updateSearchTrees(player, holders);
+		});
+		return parameters;
+	}
+
+	/** Runs on the client thread: directly there, through {@link ClientWork} from the loader thread. */
+	private static void jeituned$onClient(Runnable work) {
+		if (BackgroundStart.isLoaderThread()) {
+			ClientWork.runAndWait(() -> {
+				work.run();
+				return null;
+			});
+		} else {
+			work.run();
+		}
 	}
 
 	/** What CreativeModeInventoryScreen does after it rebuilds the tabs. */
