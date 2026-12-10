@@ -28,11 +28,10 @@ import java.util.function.Supplier;
  * displays seed randomness with their identity, and mod displays are unknown, so those always resolve fresh.
  * Resolved {@link SlotIngredient}s are immutable records, so sharing them between recipes is safe.
  * <p>
- * Run with {@code -Djeituned.verifySlotDisplayCache=true} to resolve every hit again and compare.
+ * With {@code debug.verifySlotDisplayCache} on, every hit is resolved again and compared.
  */
 public final class SlotDisplayCache {
 	private static final Logger LOGGER = LogManager.getLogger("JEI Tuned");
-	private static final boolean VERIFY = Boolean.getBoolean("jeituned.verifySlotDisplayCache");
 
 	private record Key(ContextMapRef contextMap, RecipeIngredientRole role, @Nullable IIngredientType<?> type, SlotDisplay display) {
 	}
@@ -53,12 +52,14 @@ public final class SlotDisplayCache {
 	private static int hits;
 	private static int misses;
 	private static int mismatches;
+	private static boolean verify;
 
 	private SlotDisplayCache() {
 	}
 
-	public static synchronized void open() {
+	public static synchronized void open(boolean verifyHits) {
 		cache = new HashMap<>();
+		verify = verifyHits;
 		hits = 0;
 		misses = 0;
 		mismatches = 0;
@@ -67,7 +68,7 @@ public final class SlotDisplayCache {
 	public static synchronized void close() {
 		if (cache != null) {
 			LOGGER.info("Slot display cache: {} hits, {} misses, {} distinct displays{}", hits, misses, cache.size(),
-				VERIFY ? ", " + mismatches + " verification mismatches" : "");
+				verify ? ", " + mismatches + " verification mismatches" : "");
 		}
 		cache = null;
 	}
@@ -90,7 +91,7 @@ public final class SlotDisplayCache {
 		List<S> cached = (List<S>) current.get(key);
 		if (cached != null) {
 			hits++;
-			if (VERIFY && !same(ingredientManager, cached, resolver.get())) {
+			if (verify && !same(ingredientManager, cached, resolver.get())) {
 				mismatches++;
 				LOGGER.warn("Slot display cache mismatch for {} ({}, {})", display, role, type);
 			}

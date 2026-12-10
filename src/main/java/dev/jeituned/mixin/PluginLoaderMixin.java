@@ -32,7 +32,7 @@ public abstract class PluginLoaderMixin {
 		if (!JeiTunedConfig.SLOT_DISPLAY_CACHE.getAsBoolean()) {
 			return original.call(plugins, vanillaPlugin, recipeCategorySortingConfig, jeiHelpers, ingredientManager, contextMap);
 		}
-		SlotDisplayCache.open();
+		SlotDisplayCache.open(JeiTunedConfig.VERIFY_SLOT_DISPLAY_CACHE.getAsBoolean());
 		try {
 			return original.call(plugins, vanillaPlugin, recipeCategorySortingConfig, jeiHelpers, ingredientManager, contextMap);
 		} finally {

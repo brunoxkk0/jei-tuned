@@ -51,7 +51,7 @@ class SlotDisplayCacheTest {
 		SlotDisplayCache.resolve(null, context, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, null, tag, () -> { calls[0]++; return List.of(); });
 		SlotDisplayCache.resolve(null, context, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, null, tag, () -> { calls[0]++; return List.of(); });
 		assertTrue(calls[0] == 2);
-		SlotDisplayCache.open();
+		SlotDisplayCache.open(false);
 		try {
 			SlotDisplayCache.resolve(null, context, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, null, tag, () -> { calls[0]++; return List.of(); });
 			SlotDisplayCache.resolve(null, context, mezz.jei.api.recipe.RecipeIngredientRole.INPUT, null, tag, () -> { calls[0]++; return List.of(); });
