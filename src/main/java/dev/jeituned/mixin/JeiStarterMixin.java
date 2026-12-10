@@ -36,9 +36,7 @@ import mezz.jei.api.helpers.IColorHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.util.context.ContextMap;
-import net.minecraft.world.item.crafting.RecipeMap;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.spongepowered.asm.mixin.Final;
@@ -62,7 +60,7 @@ import java.util.List;
  * thread, and the runtime and GUI are built back on the client thread when it is done. Until then
  * JEI is simply not shown, as before it starts.
  *
- * <p>The phases follow {@code JeiStarter.start()} of JEI 29.54 (MIT, mezz). A stop while loading
+ * <p>The phases follow {@code JeiStarter.start()} of JEI 19.76 (MIT, mezz). A stop while loading
  * discards the result; a failure in the background falls back to JEI's own synchronous start.
  */
 @SuppressWarnings({"deprecation", "removal"})
@@ -126,12 +124,12 @@ public abstract class JeiStarterMixin {
 		}
 		RegistryAccess registryAccess = level.registryAccess();
 		RegistryUtil.setRegistryAccess(registryAccess);
-		ContextMap contextMap = SlotDisplayContext.fromLevel(level);
 
 		if (!Internal.hasClientRecipes()) {
-			RecipeMap vanillaRecipes = VanillaClientRecipeLoader.getVanillaRecipes(registryAccess);
-			if (!vanillaRecipes.values().isEmpty()) {
+			List<RecipeHolder<?>> vanillaRecipes = VanillaClientRecipeLoader.getVanillaRecipes(registryAccess);
+			if (!vanillaRecipes.isEmpty()) {
 				Internal.setClientFallbackRecipes(vanillaRecipes);
+				level.getRecipeManager().replaceRecipes(vanillaRecipes);
 			}
 		}
 
@@ -141,12 +139,13 @@ public abstract class JeiStarterMixin {
 		int generation = ++jeituned$generation;
 		jeituned$loading = true;
 		dev.jeituned.status.LoadingStatus.loading();
+		dev.jeituned.compat.JeiOptimizerCompat.warnIfFilterOverridesDeferral();
 		jeituned$LOGGER.info("Loading JEI in the background (client thread held {} ms)", (System.nanoTime() - startNanos) / 1_000_000);
 
 		BackgroundStart.run(
 			() -> {
 				dev.jeituned.startup.ClientWork.beginLoad();
-				return jeituned$buildCore(registryAccess, contextMap);
+				return jeituned$buildCore(registryAccess);
 			},
 			(core, error) -> minecraft.execute(() -> jeituned$finish(generation, startNanos, core, error))
 		);
@@ -164,12 +163,12 @@ public abstract class JeiStarterMixin {
 	}
 
 	@Unique
-	private Core jeituned$buildCore(RegistryAccess registryAccess, ContextMap contextMap) {
+	private Core jeituned$buildCore(RegistryAccess registryAccess) {
 		List<IStopCallback> callbacks = new ArrayList<>();
 
 		IColorHelper colorHelper = new ColorHelper(colorNameConfig);
 		SubtypeManager subtypeManager = PluginLoader.registerSubtypes(data);
-		IngredientManager ingredientManager = PluginLoader.registerIngredients(data, subtypeManager, colorHelper, contextMap);
+		IngredientManager ingredientManager = PluginLoader.registerIngredients(data, subtypeManager, colorHelper);
 		callbacks.add(ingredientManager::onRuntimeStopped);
 		if (JeiTunedConfig.RESTART_DURING_LOAD.getAsBoolean() && !jeituned$restartTested) {
 			jeituned$restartTested = true;
@@ -188,13 +187,13 @@ public abstract class JeiStarterMixin {
 
 		ImmutableSetMultimap<String, String> modAliases = PluginLoader.registerModAliases(data);
 		JeiHelpers jeiHelpers = PluginLoader.createJeiHelpers(modAliases, modIdFormatConfig, colorHelper, editModeConfig,
-			focusFactory, codecHelper, ingredientManager, subtypeManager, contextMap);
+			focusFactory, codecHelper, ingredientManager, subtypeManager);
 		callbacks.add(jeiHelpers::onRuntimeStopped);
 
 		jeituned$checkCancelled();
 		ISearchStorageBuilderFactory searchStorageBuilderFactory = PluginLoader.createSearchStorageFactory(plugins);
 		RecipeManager recipeManager = PluginLoader.createRecipeManager(plugins, vanillaPlugin, recipeCategorySortingConfig,
-			jeiHelpers, ingredientManager, contextMap);
+			jeiHelpers, ingredientManager);
 		callbacks.add(recipeManager::onRuntimeStopped);
 		IRecipeTransferManager recipeTransferManager = PluginLoader.createRecipeTransferManager(vanillaPlugin, plugins,
 			jeiHelpers, data.serverConnection());
@@ -264,11 +263,7 @@ public abstract class JeiStarterMixin {
 			screenHelper,
 			core.recipeTransferManager(),
 			core.editModeConfig(),
-			runtimeRegistration.getIngredientListOverlay(),
-			runtimeRegistration.getBookmarkOverlay(),
-			runtimeRegistration.getBookmarkManager(),
-			runtimeRegistration.getRecipesGui(),
-			runtimeRegistration.getIngredientFilter(),
+			runtimeRegistration.getGuiRuntime(),
 			configManagerForPlugins
 		);
 		PluginCaller.callOnPlugins("Sending Runtime", plugins, p -> p.onRuntimeAvailable(jeiRuntime));

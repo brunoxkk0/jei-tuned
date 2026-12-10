@@ -11,15 +11,13 @@
     "CreativeModeTabsAccessor",
     "ElementSearchMixin",
     "ErrorUtilMixin",
-    "FontSetDelayedBakeMixin",
+    "FontSetMixin",
     "ItemDisplayParametersMixin",
     "ItemStackListFactoryMixin",
     "JeiStarterMixin",
-    "PluginCallerMixin",
-    "PluginLoaderMixin",
-    "SlotDisplayIngredientResolverMixin"
+    "PluginCallerMixin"
   ],
   "injectors": {
-    "defaultRequire": 0
+    "defaultRequire": 1
   }
 }

@@ -75,7 +75,7 @@ public final class TooltipIndexer {
 			return;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.hasShiftDown() || minecraft.hasControlDown() || minecraft.hasAltDown()) {
+		if (net.minecraft.client.gui.screens.Screen.hasShiftDown() || net.minecraft.client.gui.screens.Screen.hasControlDown() || net.minecraft.client.gui.screens.Screen.hasAltDown()) {
 			return;
 		}
 		if (storage.indexUntil(System.nanoTime() + SLICE_NANOS)) {

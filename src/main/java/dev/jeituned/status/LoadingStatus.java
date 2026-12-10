@@ -3,7 +3,7 @@ package dev.jeituned.status;
 import dev.jeituned.JeiTunedConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
@@ -61,13 +61,15 @@ public final class LoadingStatus {
 			|| !JeiTunedConfig.LOADING_BANNER.getAsBoolean()) {
 			return;
 		}
-		GuiGraphicsExtractor graphics = event.getGuiGraphics();
+		GuiGraphics graphics = event.getGuiGraphics();
 		Font font = Minecraft.getInstance().font;
 		int centerX = graphics.guiWidth() / 2;
 		long seconds = (System.nanoTime() - startNanos) / 1_000_000_000L;
 		Component phaseLine = phaseLine();
 
-		graphics.nextStratum();
+		graphics.pose().pushPose();
+		// Above the screen and its items.
+		graphics.pose().translate(0, 0, 400);
 		// vanillapass draws its own "Loading JEI" banner at the top; then only the step line is added below it.
 		boolean ownBanner = !ModList.get().isLoaded("vanillapass");
 		int y = ownBanner ? 3 : 19;
@@ -75,17 +77,19 @@ public final class LoadingStatus {
 		int width = Math.max(ownBanner ? font.width(title) : 0, phaseLine == null ? 0 : font.width(phaseLine)) + 12;
 		int lines = (ownBanner ? 1 : 0) + (phaseLine == null ? 0 : 1);
 		if (lines == 0) {
+			graphics.pose().popPose();
 			return;
 		}
 		graphics.fill(centerX - width / 2, y, centerX + width / 2, y + 4 + lines * 10, BACKGROUND);
 		int textY = y + 3;
 		if (ownBanner) {
-			graphics.centeredText(font, title, centerX, textY, TEXT);
+			graphics.drawCenteredString(font, title, centerX, textY, TEXT);
 			textY += 10;
 		}
 		if (phaseLine != null) {
-			graphics.centeredText(font, phaseLine, centerX, textY, PHASE_TEXT);
+			graphics.drawCenteredString(font, phaseLine, centerX, textY, PHASE_TEXT);
 		}
+		graphics.pose().popPose();
 	}
 
 	private static Component phaseLine() {

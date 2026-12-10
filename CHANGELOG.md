@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.1-mc1.21.1] - 2026-12-10
+
+Backport of 1.4.1 to Minecraft 1.21.1, NeoForge 21.1.265+ and JEI 19.76.x (branch `mc/1.21.1`).
+
+### Changed
+- No recipe slot display cache: Minecraft 1.21.1 has no recipe slot displays.
+- Font glyphs the loader thread needs are baked through `FontSet.getGlyph` on the client thread.
+
+### Added
+- A warning when JEIOptimizer's `filter.mode` is not OFF: that mode builds every JEI search index while JEI
+  starts, on the client thread, so JEI Tuned's deferred indexes are not used.
+
+Measured joining a server with a ~290 mod pack (JEI 19.76.1.484, JEIOptimizer 1.2.3): the join is held
+2–3 ms instead of 31–45 s. With JEIOptimizer's `filter.mode = "OFF"`, building JEI's runtime holds the
+client thread 2.6 s instead of 10.4 s, and the search indexes are built over frames.
+
 ## [1.4.1] - 2026-12-10
 
 ### Fixed

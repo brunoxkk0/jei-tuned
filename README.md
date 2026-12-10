@@ -15,7 +15,6 @@ and can be switched off in the config.
 | Ingredient search | Lucene wildcard query (`*token*`), which scans every indexed term | n-gram index registered through JEI's own `IAdvancedSearchRegistration` API; only keys sharing the token's rarest trigram are checked |
 | Enchanting (anvil) recipes | Each slot change on JEI's fake anvil copies every slot for a client sync that never happens | The fake anvil skips that sync while it has no listener and no synchronizer |
 | Potion recipes | Each candidate recipe is compared against all known ones (quadratic) | Hash lookup |
-| Recipe slot displays | Every recipe resolves its tags (`#planks`…) from scratch, for every ingredient type | Repeated vanilla tag and composite displays are resolved once while recipes register |
 | Tooltip search index (`$`) | Every ingredient's tooltip is generated while joining the world | Built a few milliseconds per frame after joining; a search before it is done finishes it on the spot |
 
 Measured in a ~300 mod pack (NeoForge 26.1.2, JEI 29.54.0.123), joining a world:
@@ -47,7 +46,10 @@ Ctrl or Alt is held, because many mods add extra tooltip lines then.
 
 | Minecraft | Loader | JEI |
 |---|---|---|
-| 26.1.2 | NeoForge 26.1.2.130+ | 29.54.x |
+| 1.21.1 | NeoForge 21.1.265+ | 19.76.x |
+
+This is the `mc/1.21.1` branch. The `main` branch targets Minecraft 26.1.2. Minecraft 1.21.1 has no recipe
+slot displays, so the slot display cache of the 26.1.2 version does not exist here.
 
 Client-side only. Safe to leave out of a dedicated server.
 
@@ -65,8 +67,6 @@ Client-side only. Safe to leave out of a dedicated server.
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
 | `anvil.skipFakeMenuSync` | `true` | Skip slot syncing on JEI's fake anvil |
 | `tooltips.deferIndex` | `true` | Build the `$` tooltip search index after joining, a slice per frame |
-| `recipes.slotDisplayCache` | `true` | Resolve each repeated vanilla tag/composite slot display once while recipes register |
-| `debug.verifySlotDisplayCache` | `false` | Re-resolve every cache hit and log differences (slow; for bug reports) |
 | `debug.openInventoryAfterReadySeconds` | `0` | Open the inventory this many seconds after JEI is ready and log the frame times (testing) |
 | `debug.restartDuringLoad` | `false` | Restart JEI once while it loads in the background, as a datapack reload would (testing) |
 

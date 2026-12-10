@@ -4,14 +4,14 @@ import dev.jeituned.search.GramSearchStorageFactory;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IAdvancedSearchRegistration;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 @JeiPlugin
 public final class JeiTunedPlugin implements IModPlugin {
-	private static final Identifier UID = Identifier.fromNamespaceAndPath(JeiTuned.MOD_ID, "search");
+	private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(JeiTuned.MOD_ID, "search");
 
 	@Override
-	public Identifier getPluginUid() {
+	public ResourceLocation getPluginUid() {
 		return UID;
 	}
 

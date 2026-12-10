@@ -6,7 +6,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -31,8 +30,8 @@ class AnvilEquivalenceTest {
 	void offscreenAnvilComputesTheSameEnchantingResults(MinecraftServer server) {
 		// The test server has no levels, so no real player; the anvil only reads abilities from it.
 		Player player = Mockito.mock(Player.class, Mockito.withSettings().defaultAnswer(Answers.RETURNS_DEEP_STUBS));
-		AnvilMenu normal = new AnvilMenu(0, new Inventory(player, new EntityEquipment()));
-		AnvilMenu offscreen = new AnvilMenu(1, new Inventory(player, new EntityEquipment()));
+		AnvilMenu normal = new AnvilMenu(0, new Inventory(player));
+		AnvilMenu offscreen = new AnvilMenu(1, new Inventory(player));
 		((OffscreenMenu) offscreen).jeituned$markOffscreen();
 
 		List<Holder.Reference<Enchantment>> enchantments = server.registryAccess()

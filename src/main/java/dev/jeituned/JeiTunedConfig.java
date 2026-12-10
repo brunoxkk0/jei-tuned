@@ -10,8 +10,6 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
 	public static final ModConfigSpec.BooleanValue DEFER_TOOLTIP_INDEX;
 	public static final ModConfigSpec.BooleanValue DEFER_PREFIX_INDEXES;
-	public static final ModConfigSpec.BooleanValue SLOT_DISPLAY_CACHE;
-	public static final ModConfigSpec.BooleanValue VERIFY_SLOT_DISPLAY_CACHE;
 	public static final ModConfigSpec.BooleanValue RESTART_DURING_LOAD;
 	public static final ModConfigSpec.IntValue OPEN_INVENTORY_AFTER_READY;
 	public static final ModConfigSpec.BooleanValue LOADING_BANNER;
@@ -56,15 +54,7 @@ public final class JeiTunedConfig {
 				"Searching before it is done finishes it on the spot, so results are the same.")
 			.define("deferIndex", true);
 		builder.pop();
-		builder.push("recipes");
-		SLOT_DISPLAY_CACHE = builder
-			.comment("While JEI registers recipes, resolve each repeated vanilla slot display (tags, items) once.")
-			.define("slotDisplayCache", true);
-		builder.pop();
 		builder.push("debug");
-		VERIFY_SLOT_DISPLAY_CACHE = builder
-			.comment("Resolve every cached slot display again and log any difference. Slow; for bug reports.")
-			.define("verifySlotDisplayCache", false);
 		RESTART_DURING_LOAD = builder
 			.comment("Restart JEI once while it loads in the background, as a datapack reload would. For testing.")
 			.define("restartDuringLoad", false);
