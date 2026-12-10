@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.3-mc1.21.1] - 2026-12-10
+
+### Fixed
+- A background load could take twice as long as JEI on its own (up to ~140 s on a ~290 mod pack).
+  Every plugin call handed to the client thread waited for a frame, only 4 ms of them ran per frame,
+  and frames are slow while the player joins. The client thread now runs up to 40 ms of them per
+  frame and waits up to 2 ms for the next call. JEI ready: 108-133 s to 54-56 s; worst frame
+  3.0 s to 1.5 s.
+- Font glyphs already baked are read from the cache on the loader thread instead of each one waiting
+  for a frame on the client thread.
+
 ## [1.4.2-mc1.21.1] - 2026-12-10
 
 ### Changed

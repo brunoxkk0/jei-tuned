@@ -6,24 +6,28 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Work the loader thread hands to the client thread, run a few milliseconds per frame so a
- * background JEI load never holds a frame for long. Each item still runs whole: a plugin call that
+ * Work the loader thread hands to the client thread, run up to 40 ms per frame so a
+ * background JEI load never holds a frame for long. The slice is that wide because every hand-off
+ * waits for a frame, and frames are slow while the player joins: a 4 ms slice made a load take
+ * twice as long as JEI on its own. Each item still runs whole: a plugin call that
  * takes 100 ms holds that one frame for 100 ms.
  */
 public final class ClientWork {
-	private static final long SLICE_NANOS = 4_000_000L;
-	private static final long GRACE_NANOS = 200_000L;
-	private static final ConcurrentLinkedQueue<Item<?>> QUEUE = new ConcurrentLinkedQueue<>();
+	private static final long SLICE_NANOS = 40_000_000L;
+	private static final long GRACE_NANOS = 2_000_000L;
+	private static final LinkedBlockingQueue<Item<?>> QUEUE = new LinkedBlockingQueue<>();
 	private static volatile int generation;
 	/** The generation the load on this (loader) thread started in. */
 	private static final ThreadLocal<Integer> LOAD_GENERATION = new ThreadLocal<>();
 	private static long totalNanos;
 	private static long worstFrameNanos;
 	private static int items;
+	private static int frames;
 
 	private record Item<T>(Supplier<T> work, CompletableFuture<T> done, int generation) {
 		void run() {
@@ -64,9 +68,10 @@ public final class ClientWork {
 
 	/** Client-thread time spent on handed-off work since the last call, for the startup log; resets it. */
 	public static String takeStats() {
-		String stats = "%d plugin calls, %d ms in total, worst frame %d ms".formatted(
-			items, totalNanos / 1_000_000, worstFrameNanos / 1_000_000);
+		String stats = "%d plugin calls in %d frames, %d ms in total, worst frame %d ms".formatted(
+			items, frames, totalNanos / 1_000_000, worstFrameNanos / 1_000_000);
 		items = 0;
+		frames = 0;
 		totalNanos = 0;
 		worstFrameNanos = 0;
 		return stats;
@@ -96,20 +101,20 @@ public final class ClientWork {
 
 	/**
 	 * The loader thread hands over one plugin call at a time and waits for it, so the next call
-	 * usually arrives a few microseconds after the last one finished. Waiting that long, rather than
+	 * usually arrives shortly after the last one finished. Waiting that long, rather than
 	 * ending the slice, lets a frame run many small calls instead of one.
 	 */
 	private static Item<?> nextBefore(long deadline) {
-		long now = System.nanoTime();
-		if (now >= deadline) {
+		long wait = Math.min(deadline - System.nanoTime(), GRACE_NANOS);
+		if (wait <= 0) {
 			return null;
 		}
-		long graceEnd = Math.min(deadline, now + GRACE_NANOS);
-		Item<?> next;
-		while ((next = QUEUE.poll()) == null && System.nanoTime() < graceEnd) {
-			Thread.onSpinWait();
+		try {
+			return QUEUE.poll(wait, TimeUnit.NANOSECONDS);
+		} catch (InterruptedException interrupted) {
+			Thread.currentThread().interrupt();
+			return null;
 		}
-		return next;
 	}
 
 	public static void onRenderFrame(RenderFrameEvent.Post event) {
@@ -117,6 +122,7 @@ public final class ClientWork {
 		if (item == null) {
 			return;
 		}
+		frames++;
 		long start = System.nanoTime();
 		long deadline = start + SLICE_NANOS;
 		while (item != null) {
