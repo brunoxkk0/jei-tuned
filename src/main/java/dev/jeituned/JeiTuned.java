@@ -1,6 +1,8 @@
 package dev.jeituned;
 
 import dev.jeituned.startup.ClientWork;
+import dev.jeituned.status.InventoryProbe;
+import dev.jeituned.status.LoadingStatus;
 import dev.jeituned.tooltip.TooltipIndexer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -16,5 +18,7 @@ public final class JeiTuned {
 		container.registerConfig(ModConfig.Type.CLIENT, JeiTunedConfig.SPEC);
 		NeoForge.EVENT_BUS.addListener(TooltipIndexer::onRenderFrame);
 		NeoForge.EVENT_BUS.addListener(ClientWork::onRenderFrame);
+		NeoForge.EVENT_BUS.addListener(LoadingStatus::render);
+		NeoForge.EVENT_BUS.addListener(InventoryProbe::onRenderFrame);
 	}
 }

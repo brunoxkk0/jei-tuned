@@ -1,0 +1,10 @@
+{
+  "jeituned.loading": "Carregando JEI... %ss",
+  "jeituned.loading.phase": "JEI: %s",
+  "jeituned.phase.registering_item_subtypes": "variantes de itens",
+  "jeituned.phase.registering_ingredients": "ingredientes",
+  "jeituned.phase.registering_categories": "categorias de receitas",
+  "jeituned.phase.registering_recipes": "receitas",
+  "jeituned.phase.registering_runtime": "montando a lista de itens",
+  "jeituned.phase.sending_runtime": "avisando os mods"
+}

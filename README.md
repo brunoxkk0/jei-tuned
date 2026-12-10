@@ -58,6 +58,8 @@ Client-side only. Safe to leave out of a dedicated server.
 | Key | Default | Effect |
 |---|---|---|
 | `startup.backgroundLoad` | `true` | Load JEI's ingredients and recipes on a background thread instead of holding the join |
+| `startup.loadingBanner` | `true` | Show "Loading JEI..." and the current step on inventory screens while JEI loads |
+| `startup.shareCreativeTabs` | `true` | Build the creative tabs once for JEI and the creative inventory, so its first opening does not freeze |
 | `search.deferPrefixIndexes` | `true` | Build the `@`, `#`, `%`, `^`… search indexes after JEI starts, a slice per frame |
 | `search.gramIndex` | `true` | Use the n-gram search index instead of JEI's Lucene storage |
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
@@ -65,6 +67,7 @@ Client-side only. Safe to leave out of a dedicated server.
 | `tooltips.deferIndex` | `true` | Build the `$` tooltip search index after joining, a slice per frame |
 | `recipes.slotDisplayCache` | `true` | Resolve each repeated vanilla tag/composite slot display once while recipes register |
 | `debug.verifySlotDisplayCache` | `false` | Re-resolve every cache hit and log differences (slow; for bug reports) |
+| `debug.openInventoryAfterReadySeconds` | `0` | Open the inventory this many seconds after JEI is ready and log the frame times (testing) |
 | `debug.restartDuringLoad` | `false` | Restart JEI once while it loads in the background, as a datapack reload would (testing) |
 
 ## Building

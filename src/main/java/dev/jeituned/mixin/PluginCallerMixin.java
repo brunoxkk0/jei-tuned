@@ -40,6 +40,9 @@ public abstract class PluginCallerMixin {
 		Operation<Void> original,
 		@Local(argsOnly = true) String title
 	) {
+		if (BackgroundStart.isLoaderThread()) {
+			dev.jeituned.status.LoadingStatus.phase(title);
+		}
 		if (BackgroundStart.isLoaderThread() && ClientWork.isCancelled()) {
 			return;
 		}

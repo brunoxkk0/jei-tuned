@@ -13,6 +13,9 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue SLOT_DISPLAY_CACHE;
 	public static final ModConfigSpec.BooleanValue VERIFY_SLOT_DISPLAY_CACHE;
 	public static final ModConfigSpec.BooleanValue RESTART_DURING_LOAD;
+	public static final ModConfigSpec.IntValue OPEN_INVENTORY_AFTER_READY;
+	public static final ModConfigSpec.BooleanValue LOADING_BANNER;
+	public static final ModConfigSpec.BooleanValue SHARE_CREATIVE_TABS;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -21,6 +24,12 @@ public final class JeiTunedConfig {
 			.comment("Load JEI's ingredients and recipes on a background thread so joining a world or server is not held.",
 				"JEI appears a few seconds after you join. Falls back to JEI's normal start if the background load fails.")
 			.define("backgroundLoad", true);
+		LOADING_BANNER = builder
+			.comment("While JEI loads in the background, show \"Loading JEI...\" and the current step on inventory screens.")
+			.define("loadingBanner", true);
+		SHARE_CREATIVE_TABS = builder
+			.comment("Build the creative tabs once, for JEI and the creative inventory, so the first creative inventory does not freeze.")
+			.define("shareCreativeTabs", true);
 		builder.pop();
 		builder.push("search");
 		GRAM_INDEX = builder
@@ -59,6 +68,9 @@ public final class JeiTunedConfig {
 		RESTART_DURING_LOAD = builder
 			.comment("Restart JEI once while it loads in the background, as a datapack reload would. For testing.")
 			.define("restartDuringLoad", false);
+		OPEN_INVENTORY_AFTER_READY = builder
+			.comment("Open the inventory this many seconds after JEI is ready and log the frame times (0 = off). For testing.")
+			.defineInRange("openInventoryAfterReadySeconds", 0, 0, 600);
 		builder.pop();
 		SPEC = builder.build();
 	}

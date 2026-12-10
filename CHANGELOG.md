@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-10
+
+### Added
+- Loading notice: while JEI loads in the background, inventory screens show "Loading JEI... Ns" and the
+  current step (item variants, ingredients, recipes...), in English and Portuguese. With vanillapass,
+  which draws its own notice, only the step line is added. Config `startup.loadingBanner`.
+- Shared creative tabs: JEI builds the creative tabs through vanilla's cache when its parameters match
+  the creative inventory's, so the first creative inventory no longer builds every tab again
+  (1.6 s to 11 ms in a ~300 mod pack). An operator with the operator items tab off still pays it once,
+  because JEI and the creative inventory then ask for different contents. Config `startup.shareCreativeTabs`.
+- `debug.openInventoryAfterReadySeconds` opens the inventory after JEI is ready and logs the frame times.
+
+### Fixed
+- Deferred search indexes no longer read tooltips while no world is loaded (mods threw "config not
+  loaded" errors after leaving a world), and are dropped when JEI stops.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

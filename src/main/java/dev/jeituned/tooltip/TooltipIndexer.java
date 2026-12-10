@@ -50,7 +50,16 @@ public final class TooltipIndexer {
 		return storage != null && storage.prefix() == '$';
 	}
 
+	/** JEI stopped: its indexes belong to a runtime that is gone, so nothing pending is built any more. */
+	public static synchronized void clear() {
+		PENDING.clear();
+	}
+
 	public static void onRenderFrame(RenderFrameEvent.Post event) {
+		// Tooltips read world data and server configs; without a world they fail or are wrong.
+		if (Minecraft.getInstance().level == null) {
+			return;
+		}
 		DeferredSearchStorage<?, ?> storage;
 		synchronized (TooltipIndexer.class) {
 			storage = null;

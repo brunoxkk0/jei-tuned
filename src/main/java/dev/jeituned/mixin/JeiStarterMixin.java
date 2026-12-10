@@ -140,6 +140,7 @@ public abstract class JeiStarterMixin {
 
 		int generation = ++jeituned$generation;
 		jeituned$loading = true;
+		dev.jeituned.status.LoadingStatus.loading();
 		jeituned$LOGGER.info("Loading JEI in the background (client thread held {} ms)", (System.nanoTime() - startNanos) / 1_000_000);
 
 		BackgroundStart.run(
@@ -153,6 +154,8 @@ public abstract class JeiStarterMixin {
 
 	@Inject(method = "stop", at = @At("HEAD"))
 	private void jeituned$cancelBackgroundLoad(CallbackInfo ci) {
+		dev.jeituned.status.LoadingStatus.idle();
+		dev.jeituned.tooltip.TooltipIndexer.clear();
 		if (jeituned$loading) {
 			dev.jeituned.startup.ClientWork.cancelPending();
 		}
@@ -225,6 +228,7 @@ public abstract class JeiStarterMixin {
 				core.stopCallbacks().forEach(IStopCallback::onRuntimeStopped);
 			}
 			if (minecraft.level == null) {
+				dev.jeituned.status.LoadingStatus.idle();
 				return;
 			}
 			jeituned$LOGGER.error("JEI failed to load in the background; starting it on the client thread instead", error);
@@ -233,6 +237,11 @@ public abstract class JeiStarterMixin {
 				start();
 			} finally {
 				jeituned$synchronous = false;
+			}
+			if (running) {
+				dev.jeituned.status.LoadingStatus.ready();
+			} else {
+				dev.jeituned.status.LoadingStatus.idle();
 			}
 			return;
 		}
@@ -265,6 +274,7 @@ public abstract class JeiStarterMixin {
 		PluginCaller.callOnPlugins("Sending Runtime", plugins, p -> p.onRuntimeAvailable(jeiRuntime));
 		Internal.setRuntime(jeiRuntime);
 		running = true;
+		dev.jeituned.status.LoadingStatus.ready();
 
 		long now = System.nanoTime();
 		jeituned$LOGGER.info("JEI ready {} ms after it was asked to start (client thread held {} ms for the runtime; plugins: {})",
