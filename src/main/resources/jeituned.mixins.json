@@ -9,8 +9,7 @@
     "BrewingRecipeMakerMixin",
     "ElementSearchMixin",
     "PluginLoaderMixin",
-    "SlotDisplayIngredientResolverMixin",
-    "StackHelperMixin"
+    "SlotDisplayIngredientResolverMixin"
   ],
   "injectors": {
     "defaultRequire": 0

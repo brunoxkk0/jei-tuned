@@ -28,7 +28,7 @@ import java.util.function.Supplier;
  * displays seed randomness with their identity, and mod displays are unknown, so those always resolve fresh.
  * Resolved {@link SlotIngredient}s are immutable records, so sharing them between recipes is safe.
  * <p>
- * With {@code debug.verifyCaches} on, every hit is resolved again and compared.
+ * With {@code debug.verifySlotDisplayCache} on, every hit is resolved again and compared.
  */
 public final class SlotDisplayCache {
 	private static final Logger LOGGER = LogManager.getLogger("JEI Tuned");

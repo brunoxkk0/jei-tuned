@@ -68,7 +68,6 @@ class SlotDisplayCacheTest {
 		assertHandler(SlotDisplayIngredientResolver.class, "cacheAllTypes");
 		assertHandler(SlotDisplayIngredientResolver.class, "cacheOneType");
 		assertHandler(PluginLoader.class, "cacheSlotDisplays");
-		assertHandler(mezz.jei.common.util.StackHelper.class, "cacheUid");
 	}
 
 	private static void assertHandler(Class<?> target, String handler) {

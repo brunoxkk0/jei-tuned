@@ -9,8 +9,7 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
 	public static final ModConfigSpec.BooleanValue DEFER_TOOLTIP_INDEX;
 	public static final ModConfigSpec.BooleanValue SLOT_DISPLAY_CACHE;
-	public static final ModConfigSpec.BooleanValue UID_CACHE;
-	public static final ModConfigSpec.BooleanValue VERIFY_CACHES;
+	public static final ModConfigSpec.BooleanValue VERIFY_SLOT_DISPLAY_CACHE;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -39,14 +38,11 @@ public final class JeiTunedConfig {
 		SLOT_DISPLAY_CACHE = builder
 			.comment("While JEI registers recipes, resolve each repeated vanilla slot display (tags, items) once.")
 			.define("slotDisplayCache", true);
-		UID_CACHE = builder
-			.comment("While JEI registers recipes, compute each shared item's UID once.")
-			.define("uidCache", true);
 		builder.pop();
 		builder.push("debug");
-		VERIFY_CACHES = builder
-			.comment("Recompute every hit of the recipe registration caches and log any difference. Slow; for bug reports.")
-			.define("verifyCaches", false);
+		VERIFY_SLOT_DISPLAY_CACHE = builder
+			.comment("Resolve every cached slot display again and log any difference. Slow; for bug reports.")
+			.define("verifySlotDisplayCache", false);
 		builder.pop();
 		SPEC = builder.build();
 	}
