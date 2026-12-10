@@ -8,6 +8,7 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue BREWING_INDEX;
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
 	public static final ModConfigSpec.BooleanValue DEFER_TOOLTIP_INDEX;
+	public static final ModConfigSpec.BooleanValue SLOT_DISPLAY_CACHE;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -31,6 +32,11 @@ public final class JeiTunedConfig {
 			.comment("Build JEI's tooltip search index over the frames after joining a world instead of while joining.",
 				"Searching before it is done finishes it on the spot, so results are the same.")
 			.define("deferIndex", true);
+		builder.pop();
+		builder.push("recipes");
+		SLOT_DISPLAY_CACHE = builder
+			.comment("While JEI registers recipes, resolve each repeated vanilla slot display (tags, items) once.")
+			.define("slotDisplayCache", true);
 		builder.pop();
 		SPEC = builder.build();
 	}
