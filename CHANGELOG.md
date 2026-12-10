@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-10
+
+### Fixed
+- A background load could take twice as long as JEI on its own. Every plugin call handed to the
+  client thread waited for a frame, only 4 ms of them ran per frame, and frames are slow while the
+  player joins. The client thread now runs up to 40 ms of them per frame and waits up to 2 ms for
+  the next call.
+
 ## [1.4.1] - 2026-12-10
 
 ### Fixed
