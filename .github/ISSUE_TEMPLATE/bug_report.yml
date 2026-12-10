@@ -1,0 +1,40 @@
+name: Bug report
+description: Something works differently or breaks with JEI Tuned installed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First check whether the problem goes away when you set the matching option to `false`
+        in `config/jeituned-client.toml` (and restart). That tells us which optimization is involved.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Minecraft, NeoForge, JEI and JEI Tuned versions
+      placeholder: MC 26.1.2, NeoForge 26.1.2.130, JEI 29.54.0.123, JEI Tuned 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: option
+    attributes:
+      label: Does disabling an option fix it?
+      options:
+        - Not tested
+        - search.gramIndex = false fixes it
+        - brewing.index = false fixes it
+        - anvil.skipFakeMenuSync = false fixes it
+        - No, it still happens with all options off
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Link to `logs/latest.log` (e.g. on mclo.gs)

@@ -1,0 +1,48 @@
+plugins {
+    id "java-library"
+    id "net.neoforged.moddev" version "2.0.149"
+}
+
+group = maven_group
+version = mod_version
+base { archivesName = "jeituned-neoforge-${minecraft_version}" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    maven { url "https://maven.blamejared.com/" }
+}
+
+neoForge {
+    version = neoforge_version
+    runs {
+        client { client() }
+    }
+    mods { jeituned { sourceSet sourceSets.main } }
+    unitTest { enable(); testedMod = mods.jeituned }
+}
+
+dependencies {
+    implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    testImplementation "net.neoforged:testframework:${neoforge_version}"
+    testImplementation "org.mockito:mockito-core:5.20.0"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test { useJUnitPlatform() }
+
+jar {
+    from("LICENSE") { rename { "LICENSE_jeituned" } }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8" }
+
+processResources {
+    def props = [version: version, repoUrl: repo_url]
+    inputs.properties props
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand props
+    }
+}

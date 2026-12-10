@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "dev.jeituned.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractContainerMenuMixin",
+    "AnvilHelperMixin",
+    "BrewingRecipeMakerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

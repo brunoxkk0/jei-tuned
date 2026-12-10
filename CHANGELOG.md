@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-10
+
+### Added
+- n-gram ingredient search storage, registered through JEI's `IAdvancedSearchRegistration` API.
+- Offscreen fake anvil: JEI's enchanting recipe builder no longer syncs slots nobody observes.
+- Hash index for duplicate potion recipe lookup while JEI builds brewing recipes.
+- Client config `jeituned-client.toml` to switch each optimization off.
+
+[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/brunoxkk0/jei-tuned/releases/tag/v1.0.0

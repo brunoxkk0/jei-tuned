@@ -1,0 +1,39 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "${repoUrl}/issues"
+
+[[mods]]
+modId = "jeituned"
+version = "${version}"
+displayName = "JEI Tuned"
+authors = "brunoxkk0"
+displayURL = "${repoUrl}"
+description = '''
+Speeds up Just Enough Items: a faster ingredient search index and quicker enchanting and potion
+recipe setup when joining a world. Pure Java: no GPU, no native code, no networking.
+'''
+
+[[mixins]]
+config = "jeituned.mixins.json"
+
+[[dependencies.jeituned]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.jeituned]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2,26.2)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.jeituned]]
+modId = "jei"
+type = "required"
+versionRange = "[29.54,30)"
+ordering = "AFTER"
+side = "CLIENT"

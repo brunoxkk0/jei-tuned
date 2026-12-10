@@ -1,0 +1,18 @@
+name: Performance report
+description: JEI is slow somewhere JEI Tuned could help
+labels: [performance]
+body:
+  - type: textarea
+    id: where
+    attributes:
+      label: What is slow?
+      description: e.g. joining a world, opening JEI, searching
+    validations:
+      required: true
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile
+      description: A spark profiler link or a JFR recording covering the slow moment, plus the JEI timing lines from `latest.log`
+    validations:
+      required: true
