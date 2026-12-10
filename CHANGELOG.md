@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
+### Added
+- Deferred tooltip search index: JEI's `$` index is built a few milliseconds per frame after joining a world
+  instead of while joining. Any search before it is done finishes it on the spot, so results are unchanged.
+  Config `tooltips.deferIndex`.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added
@@ -14,5 +21,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Hash index for duplicate potion recipe lookup while JEI builds brewing recipes.
 - Client config `jeituned-client.toml` to switch each optimization off.
 
-[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/brunoxkk0/jei-tuned/releases/tag/v1.0.0

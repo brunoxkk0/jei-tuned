@@ -13,17 +13,19 @@ and can be switched off in the config.
 | Ingredient search | Lucene wildcard query (`*token*`), which scans every indexed term | n-gram index registered through JEI's own `IAdvancedSearchRegistration` API; only keys sharing the token's rarest trigram are checked |
 | Enchanting (anvil) recipes | Each slot change on JEI's fake anvil copies every slot for a client sync that never happens | The fake anvil skips that sync while it has no listener and no synchronizer |
 | Potion recipes | Each candidate recipe is compared against all known ones (quadratic) | Hash lookup |
+| Tooltip search index (`$`) | Every ingredient's tooltip is generated while joining the world | Built a few milliseconds per frame after joining; a search before it is done finishes it on the spot |
 
 Measured in a ~300 mod pack (NeoForge 26.1.2, JEI 29.54.0.123), joining a world:
 
 | | JEI alone | With JEI Tuned |
 |---|---|---|
-| `Registering recipes: jei:minecraft` | 9.7–10.5 s | 5.9 s |
-| `Starting JEI` total | 22.8–24.7 s | 17.1 s |
+| `Registering recipes: jei:minecraft` | 9.7–10.5 s | 5.5 s |
+| `Building ingredient filter` | 7.4–8.4 s | 0.5 s |
+| `Starting JEI` total | 22.8–24.7 s | 11.0 s |
 | Search benchmark (60k keys, 471 queries × 5) | 12.5 s | 34 ms |
 
-Most of what remains is JEI building tooltips for `$` tooltip search. If you do not use it, setting
-`tooltipSearchMode = DISABLED` in JEI's own config saves several more seconds.
+The tooltip index then finishes in the background (about 15 s in the pack above). Slices pause while Shift,
+Ctrl or Alt is held, because many mods add extra tooltip lines then.
 
 ## Compatibility
 
@@ -42,6 +44,7 @@ Client-side only. Safe to leave out of a dedicated server.
 | `search.gramIndex` | `true` | Use the n-gram search index instead of JEI's Lucene storage |
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
 | `anvil.skipFakeMenuSync` | `true` | Skip slot syncing on JEI's fake anvil |
+| `tooltips.deferIndex` | `true` | Build the `$` tooltip search index after joining, a slice per frame |
 
 ## Building
 

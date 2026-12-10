@@ -10,8 +10,9 @@ displayName = "JEI Tuned"
 authors = "brunoxkk0"
 displayURL = "${repoUrl}"
 description = '''
-Speeds up Just Enough Items: a faster ingredient search index and quicker enchanting and potion
-recipe setup when joining a world. Pure Java: no GPU, no native code, no networking.
+Speeds up Just Enough Items when joining a world: a faster ingredient search index, quicker enchanting
+and potion recipe setup, and a tooltip search index built in the background. Pure Java: no GPU, no native
+code, no networking.
 '''
 
 [[mixins]]

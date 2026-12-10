@@ -11,6 +11,7 @@ sem bibliotecas nativas, sem rede e sem código de terceiros fechado.
 | G2 | Inicialização do JEI mais rápida com muitas poções | Deduplicação de receitas de poção O(1) por candidata em vez de O(n) |
 | G3 | Resultado idêntico ao JEI | Mesmos ingredientes para qualquer token; mesmas receitas de poção |
 | G5 | Menos tempo nas receitas de bigorna do JEI | Bigorna falsa sem sincronização de slots; resultados idênticos |
+| G6 | Entrar no mundo sem esperar o índice de tooltips | Índice `$` construído em fatias por quadro; leitura antes do fim conclui na hora |
 | G4 | Falha segura | Qualquer recurso pode ser desligado na config; mixin ausente não derruba o jogo |
 
 ## 2. Fora de escopo (decisões deliberadas)
@@ -83,6 +84,24 @@ Esse estado só serve para sincronizar listeners e o cliente remoto, e o menu fa
   `synchronizer == null` e não há `containerListeners`. Se algum dia ganhar um observador, volta a sincronizar.
 - O resultado (`slot de saída`, `getCost()`) vem de `createResult()`, que não lê o estado sincronizado.
 
+### 4.4 Índice de tooltips adiado (G6) — mixin
+
+Origem: perfil JFR. ~90 % de "Building ingredient filter" (~5–6 s) é o JEI gerando o tooltip de cada
+ingrediente para o índice `$` (atributos do NeoForge, Artifacts, Apotheosis…). É código de outros mods;
+o que dá para mudar sem alterar resultado é **quando** isso roda.
+
+- `ElementSearchMixin`: em `ElementSearch.createSearchable`, para o prefixo `$` com modo diferente de
+  `DISABLED`, devolve um `PrefixedSearchable` sobre `DeferredSearchStorage` (storage vazia + fila de infos).
+- `TooltipIndexer`: em `RenderFrameEvent.Post`, indexa por até 4 ms do quadro na thread de render.
+  Não roda com Shift/Ctrl/Alt pressionados (mods mostram linhas extras de tooltip nesse caso).
+- Leituras (`getSearchResults`, `getAllElements`, `statistics`) concluem a fila na hora: quem busca antes do
+  fim espera o mesmo que esperaria no início, e vê o mesmo índice.
+- Escritas não forçam a fila: `put` vai direto (resultados são conjuntos); `removeAll` também tira os
+  valores da fila. Para storages desconhecidas, `removeAll` conclui a fila antes (o retorno pode depender
+  do conteúdo).
+- Diferença conhecida: o tooltip é gerado alguns segundos depois do início. Um tooltip que dependa de estado
+  que mude nesse intervalo (ex.: equipamento do jogador) é indexado com o estado novo.
+
 ## 5. Configuração (`config/jeituned-client.toml`)
 
 | Chave | Padrão | Efeito |
@@ -90,6 +109,7 @@ Esse estado só serve para sincronizar listeners e o cliente remoto, e o menu fa
 | `search.gramIndex` | `true` | Usa `GramSearchStorage`; `false` mantém o Lucene do JEI |
 | `brewing.index` | `true` | Usa o índice de poções; `false` executa o código original |
 | `anvil.skipFakeMenuSync` | `true` | Não sincroniza slots da bigorna falsa do JEI |
+| `tooltips.deferIndex` | `true` | Constrói o índice `$` depois de entrar no mundo, em fatias por quadro |
 
 Mudanças exigem reiniciar o jogo (o JEI lê a storage só ao iniciar).
 Estatísticas do índice saem pelo `statistics()` que o próprio JEI já loga em modo debug.
@@ -110,14 +130,18 @@ Estatísticas do índice saem pelo `statistics()` que o próprio JEI já loga em
 3. **Bigorna** (JUnit sob servidor de teste do NeoForge): `AnvilMenu` real marcada e não marcada,
    todo item encantável × todo encantamento × todo nível, mesmo item resultante, componentes e custo;
    menu sintético confirma que com listener a sincronização volta a rodar.
-4. **Build** do jar e carga na instância de teste com JEI 29.54.0.123: log sem erro de mixin,
+4. **Índice adiado** (JUnit): fila parcialmente processada × construção imediata, com `GramSearchStorage` e
+   com o `LuceneSearchStorage` do JEI; remoção e reinserção sobre fila parcial; mixin aplicado.
+5. **Build** do jar e carga na instância de teste com JEI 29.54.0.123: log sem erro de mixin,
    busca por `@mod`, `#tag`, `$tooltip` e texto livre funcionando.
 
 ## 8. Estrutura
 
 ```
 jei-tuned/
-  SPEC.md  README.md  LICENSE
+  README.md  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md  LICENSE
+  docs/SPEC.md
+  .github/                        CI, release, templates
   build.gradle  settings.gradle  gradle.properties  gradlew*
   src/main/java/dev/jeituned/
     JeiTuned.java                  entrada + config
@@ -127,9 +151,12 @@ jei-tuned/
     search/GramSearchStorageFactory.java
     brewing/BrewingRecipeIndex.java
     anvil/OffscreenMenu.java
+    tooltip/DeferredSearchStorage.java
+    tooltip/TooltipIndexer.java
     mixin/BrewingRecipeMakerMixin.java
     mixin/AnvilHelperMixin.java
     mixin/AbstractContainerMenuMixin.java
+    mixin/ElementSearchMixin.java
   src/main/resources/
     META-INF/neoforge.mods.toml
     jeituned.mixins.json

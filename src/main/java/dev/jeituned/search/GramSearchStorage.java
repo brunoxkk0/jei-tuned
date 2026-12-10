@@ -195,7 +195,7 @@ public final class GramSearchStorage<T> implements ISearchStorage<T> {
 	}
 
 	/** Releases spare capacity once the initial bulk load is done. */
-	void trim() {
+	public void trim() {
 		trigrams.values().forEach(IntArrayList::trim);
 		bigrams.values().forEach(IntArrayList::trim);
 		keyValues.forEach(IntArrayList::trim);

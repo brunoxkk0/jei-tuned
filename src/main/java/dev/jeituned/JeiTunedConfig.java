@@ -7,6 +7,7 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue GRAM_INDEX;
 	public static final ModConfigSpec.BooleanValue BREWING_INDEX;
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
+	public static final ModConfigSpec.BooleanValue DEFER_TOOLTIP_INDEX;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -24,6 +25,12 @@ public final class JeiTunedConfig {
 		ANVIL_SKIP_SYNC = builder
 			.comment("Skip slot syncing on the fake anvil JEI uses to compute enchanting recipes; nobody observes it.")
 			.define("skipFakeMenuSync", true);
+		builder.pop();
+		builder.push("tooltips");
+		DEFER_TOOLTIP_INDEX = builder
+			.comment("Build JEI's tooltip search index over the frames after joining a world instead of while joining.",
+				"Searching before it is done finishes it on the spot, so results are the same.")
+			.define("deferIndex", true);
 		builder.pop();
 		SPEC = builder.build();
 	}

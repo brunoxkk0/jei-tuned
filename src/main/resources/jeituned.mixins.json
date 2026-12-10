@@ -6,7 +6,8 @@
   "mixins": [
     "AbstractContainerMenuMixin",
     "AnvilHelperMixin",
-    "BrewingRecipeMakerMixin"
+    "BrewingRecipeMakerMixin",
+    "ElementSearchMixin"
   ],
   "injectors": {
     "defaultRequire": 0
