@@ -12,6 +12,7 @@ sem bibliotecas nativas, sem rede e sem código de terceiros fechado.
 | G3 | Resultado idêntico ao JEI | Mesmos ingredientes para qualquer token; mesmas receitas de poção |
 | G5 | Menos tempo nas receitas de bigorna do JEI | Bigorna falsa sem sincronização de slots; resultados idênticos |
 | G6 | Entrar no mundo sem esperar o índice de tooltips | Índice `$` construído em fatias por quadro; leitura antes do fim conclui na hora |
+| G7 | Menos resolução repetida de displays no registro de receitas | Tags e displays compostos vanilla resolvidos uma vez por registro; verificação sem divergências |
 | G4 | Falha segura | Qualquer recurso pode ser desligado na config; mixin ausente não derruba o jogo |
 
 ## 2. Fora de escopo (decisões deliberadas)
@@ -102,6 +103,24 @@ o que dá para mudar sem alterar resultado é **quando** isso roda.
 - Diferença conhecida: o tooltip é gerado alguns segundos depois do início. Um tooltip que dependa de estado
   que mude nesse intervalo (ex.: equipamento do jogador) é indexado com o estado novo.
 
+### 4.5 Cache de resolução de `SlotDisplay` (G7) — mixin
+
+Origem: perfil JFR. O JEI resolve cada `SlotDisplay` de cada receita do zero (para cada tipo de ingrediente),
+e as mesmas tags (`#planks`, `#ingots/iron`…) aparecem em milhares de receitas.
+
+- `PluginLoaderMixin` abre o cache no início de `createRecipeManager` e fecha no fim (`finally`); fora disso,
+  inclusive ao abrir receitas na GUI, nada é cacheado.
+- `SlotDisplayIngredientResolverMixin` envolve os dois `resolve`; a chave é (identidade do `ContextMap`,
+  papel, tipo de ingrediente ou todos, display por valor).
+- Só entram displays vanilla cuja resolução depende só do valor e que expandem para várias entradas:
+  `TagSlotDisplay`, `Composite`, `WithRemainder`, `OnlyWithComponent`, `WithAnyPotion`, `AnyFuel` (com filhos
+  também puros). Ficam de fora: item único (resolver custa o mesmo que consultar), `SmithingTrimDemoSlotDisplay`
+  e `DyedSlotDemo` (sorteiam com semente na identidade do objeto) e displays de mods.
+- O resultado (`SlotIngredient`, `SlotDisplayData`) é imutável, então compartilhar entre receitas é seguro.
+- `debug.verifySlotDisplayCache = true` resolve de novo cada acerto e compara UIDs e metadados; no pack de
+  teste: ~1 milhão de acertos verificados, 0 divergências.
+- Tentado e descartado: cache de UID por identidade do ingrediente (25 % de acerto, sem ganho medido).
+
 ## 5. Configuração (`config/jeituned-client.toml`)
 
 | Chave | Padrão | Efeito |
@@ -110,6 +129,8 @@ o que dá para mudar sem alterar resultado é **quando** isso roda.
 | `brewing.index` | `true` | Usa o índice de poções; `false` executa o código original |
 | `anvil.skipFakeMenuSync` | `true` | Não sincroniza slots da bigorna falsa do JEI |
 | `tooltips.deferIndex` | `true` | Constrói o índice `$` depois de entrar no mundo, em fatias por quadro |
+| `recipes.slotDisplayCache` | `true` | Resolve cada tag/display composto repetido uma vez durante o registro de receitas |
+| `debug.verifySlotDisplayCache` | `false` | Recalcula cada acerto do cache e loga divergências (lento; para relatórios de bug) |
 
 Mudanças exigem reiniciar o jogo (o JEI lê a storage só ao iniciar).
 Estatísticas do índice saem pelo `statistics()` que o próprio JEI já loga em modo debug.
@@ -132,7 +153,9 @@ Estatísticas do índice saem pelo `statistics()` que o próprio JEI já loga em
    menu sintético confirma que com listener a sincronização volta a rodar.
 4. **Índice adiado** (JUnit): fila parcialmente processada × construção imediata, com `GramSearchStorage` e
    com o `LuceneSearchStorage` do JEI; remoção e reinserção sobre fila parcial; mixin aplicado.
-5. **Build** do jar e carga na instância de teste com JEI 29.54.0.123: log sem erro de mixin,
+5. **Cache de displays** (JUnit + jogo): classificação de displays puros/impuros, transparência do cache,
+   mixins aplicados; no pack, rodada com `debug.verifySlotDisplayCache` sem divergências.
+6. **Build** do jar e carga na instância de teste com JEI 29.54.0.123: log sem erro de mixin,
    busca por `@mod`, `#tag`, `$tooltip` e texto livre funcionando.
 
 ## 8. Estrutura
@@ -153,10 +176,13 @@ jei-tuned/
     anvil/OffscreenMenu.java
     tooltip/DeferredSearchStorage.java
     tooltip/TooltipIndexer.java
+    display/SlotDisplayCache.java
     mixin/BrewingRecipeMakerMixin.java
     mixin/AnvilHelperMixin.java
     mixin/AbstractContainerMenuMixin.java
     mixin/ElementSearchMixin.java
+    mixin/PluginLoaderMixin.java
+    mixin/SlotDisplayIngredientResolverMixin.java
   src/main/resources/
     META-INF/neoforge.mods.toml
     jeituned.mixins.json

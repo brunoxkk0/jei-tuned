@@ -32,6 +32,8 @@ class SlotDisplayCacheTest {
 		assertTrue(SlotDisplayCache.isPure(new SlotDisplay.Composite(List.of(tag, item))));
 		assertTrue(SlotDisplayCache.isPure(new SlotDisplay.WithRemainder(tag, item)));
 		assertTrue(SlotDisplayCache.isPure(SlotDisplay.Empty.INSTANCE));
+		assertTrue(SlotDisplayCache.isWorthCaching(tag));
+		assertFalse(SlotDisplayCache.isWorthCaching(item), "single items are cheaper to resolve than to cache");
 
 		@SuppressWarnings("unchecked")
 		Holder<TrimPattern> pattern = org.mockito.Mockito.mock(Holder.class);

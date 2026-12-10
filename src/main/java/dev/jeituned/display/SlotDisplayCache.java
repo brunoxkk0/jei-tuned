@@ -24,8 +24,9 @@ import java.util.function.Supplier;
  * Remembers how JEI resolved a slot display while recipes are being registered.
  * <p>
  * The same tag or item display appears in thousands of recipes, and JEI resolves it from scratch each time.
- * Only vanilla displays whose resolution is a pure function of their value are cached; the trim and dye demo
- * displays seed randomness with their identity, and mod displays are unknown, so those always resolve fresh.
+ * Only vanilla displays that expand to several entries and whose resolution is a pure function of their value
+ * are cached; the trim and dye demo displays seed randomness with their identity, and mod displays are
+ * unknown, so those always resolve fresh.
  * Resolved {@link SlotIngredient}s are immutable records, so sharing them between recipes is safe.
  * <p>
  * With {@code debug.verifySlotDisplayCache} on, every hit is resolved again and compared.
@@ -84,7 +85,7 @@ public final class SlotDisplayCache {
 		Supplier<List<S>> resolver
 	) {
 		Map<Key, List<? extends SlotIngredient<?>>> current = cache;
-		if (current == null || !isPure(display)) {
+		if (current == null || !isWorthCaching(display)) {
 			return resolver.get();
 		}
 		Key key = new Key(new ContextMapRef(contextMap), role, type, display);
@@ -101,6 +102,17 @@ public final class SlotDisplayCache {
 		List<S> resolved = List.copyOf(resolver.get());
 		current.put(key, resolved);
 		return resolved;
+	}
+
+	/**
+	 * Single items resolve as fast as a cache lookup and are mostly unique (recipe outputs), so only displays
+	 * that expand to several entries are cached.
+	 */
+	static boolean isWorthCaching(SlotDisplay display) {
+		return !(display instanceof SlotDisplay.ItemSlotDisplay
+			|| display instanceof SlotDisplay.ItemStackSlotDisplay
+			|| display instanceof SlotDisplay.Empty)
+			&& isPure(display);
 	}
 
 	/** True for vanilla displays whose resolution depends only on their value. */

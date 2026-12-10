@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
+### Added
+- Slot display cache: while JEI registers recipes, each repeated vanilla tag or composite slot display is
+  resolved once instead of once per recipe. Config `recipes.slotDisplayCache`.
+- `debug.verifySlotDisplayCache` re-resolves every cache hit and logs any difference, for bug reports.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
@@ -21,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Hash index for duplicate potion recipe lookup while JEI builds brewing recipes.
 - Client config `jeituned-client.toml` to switch each optimization off.
 
-[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/brunoxkk0/jei-tuned/releases/tag/v1.0.0
