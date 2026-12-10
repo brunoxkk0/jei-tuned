@@ -4,6 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class JeiTunedConfig {
 	public static final ModConfigSpec SPEC;
+	public static final ModConfigSpec.BooleanValue BACKGROUND_START;
 	public static final ModConfigSpec.BooleanValue GRAM_INDEX;
 	public static final ModConfigSpec.BooleanValue BREWING_INDEX;
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
@@ -13,6 +14,12 @@ public final class JeiTunedConfig {
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+		builder.push("startup");
+		BACKGROUND_START = builder
+			.comment("Load JEI's ingredients and recipes on a background thread so joining a world or server is not held.",
+				"JEI appears a few seconds after you join. Falls back to JEI's normal start if the background load fails.")
+			.define("backgroundLoad", true);
+		builder.pop();
 		builder.push("search");
 		GRAM_INDEX = builder
 			.comment("Replace JEI's Lucene ingredient search storage with an n-gram index. Restart required.")

@@ -8,6 +8,9 @@
     "AnvilHelperMixin",
     "BrewingRecipeMakerMixin",
     "ElementSearchMixin",
+    "ErrorUtilMixin",
+    "FontSetDelayedBakeMixin",
+    "JeiStarterMixin",
     "PluginLoaderMixin",
     "SlotDisplayIngredientResolverMixin"
   ],

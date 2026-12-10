@@ -10,6 +10,7 @@ and can be switched off in the config.
 
 | Area | JEI behaviour | JEI Tuned |
 |---|---|---|
+| Startup | JEI loads on the client thread while you join, holding the join for ~10 s | Ingredients and recipes load on a background thread; the client thread is held ~2 ms at join and ~1.8 s when JEI is ready. JEI appears a few seconds after you are in the world |
 | Ingredient search | Lucene wildcard query (`*token*`), which scans every indexed term | n-gram index registered through JEI's own `IAdvancedSearchRegistration` API; only keys sharing the token's rarest trigram are checked |
 | Enchanting (anvil) recipes | Each slot change on JEI's fake anvil copies every slot for a client sync that never happens | The fake anvil skips that sync while it has no listener and no synchronizer |
 | Potion recipes | Each candidate recipe is compared against all known ones (quadratic) | Hash lookup |
@@ -24,6 +25,11 @@ Measured in a ~300 mod pack (NeoForge 26.1.2, JEI 29.54.0.123), joining a world:
 | `Building ingredient filter` | 7.4–8.4 s | 0.5 s |
 | `Starting JEI` total | 22.8–24.7 s | 9.7–10.1 s |
 | Search benchmark (60k keys, 471 queries × 5) | 12.5 s | 34 ms |
+
+With `startup.backgroundLoad` (default) none of that `Starting JEI` time holds the join any more: the
+client thread is held 2 ms when JEI is asked to start and ~1.8 s when it is ready, about 15 s later.
+Steps that touch OpenGL (recipe category constructors, baking a font glyph) are run on the client thread.
+If the background load fails, JEI Tuned logs it and falls back to JEI's normal start.
 
 The tooltip index then finishes in the background (about 15 s in the pack above). Slices pause while Shift,
 Ctrl or Alt is held, because many mods add extra tooltip lines then.
@@ -42,6 +48,7 @@ Client-side only. Safe to leave out of a dedicated server.
 
 | Key | Default | Effect |
 |---|---|---|
+| `startup.backgroundLoad` | `true` | Load JEI's ingredients and recipes on a background thread instead of holding the join |
 | `search.gramIndex` | `true` | Use the n-gram search index instead of JEI's Lucene storage |
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
 | `anvil.skipFakeMenuSync` | `true` | Skip slot syncing on JEI's fake anvil |

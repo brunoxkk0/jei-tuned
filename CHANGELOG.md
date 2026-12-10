@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+### Added
+- Background startup: JEI's ingredient and recipe registration runs on a background thread, so joining a
+  world or server is no longer held while JEI loads. Only the runtime and GUI are built on the client thread
+  (~1.8 s in a ~300 mod pack, against ~10 s before). Config `startup.backgroundLoad`.
+- Recipe category constructors and font glyph baking run on the client thread when called from the loader.
+- JEI's main-thread check allows the loader thread, for plugins that call runtime methods such as
+  `removeIngredientsAtRuntime` while registering recipes.
+- A failed background load falls back to JEI's synchronous start.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
@@ -28,7 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Hash index for duplicate potion recipe lookup while JEI builds brewing recipes.
 - Client config `jeituned-client.toml` to switch each optimization off.
 
-[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/brunoxkk0/jei-tuned/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/brunoxkk0/jei-tuned/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/brunoxkk0/jei-tuned/releases/tag/v1.0.0
