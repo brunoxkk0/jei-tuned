@@ -20,7 +20,7 @@ public final class BackgroundStart {
 		Thread thread = new Thread(runnable, "JEI Tuned Loader");
 		loaderThread = thread;
 		thread.setDaemon(true);
-		thread.setPriority(Thread.NORM_PRIORITY - 1);
+		thread.setPriority(Thread.NORM_PRIORITY);
 		return thread;
 	});
 

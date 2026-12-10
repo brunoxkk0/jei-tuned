@@ -65,6 +65,10 @@ public final class DeferredSearchStorage<T, I> implements ISearchStorage<I> {
 		return pending.isEmpty();
 	}
 
+	public char prefix() {
+		return prefixInfo.getPrefix();
+	}
+
 	public int total() {
 		return total;
 	}

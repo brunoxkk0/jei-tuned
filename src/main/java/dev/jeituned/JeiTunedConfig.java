@@ -9,8 +9,10 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.BooleanValue BREWING_INDEX;
 	public static final ModConfigSpec.BooleanValue ANVIL_SKIP_SYNC;
 	public static final ModConfigSpec.BooleanValue DEFER_TOOLTIP_INDEX;
+	public static final ModConfigSpec.BooleanValue DEFER_PREFIX_INDEXES;
 	public static final ModConfigSpec.BooleanValue SLOT_DISPLAY_CACHE;
 	public static final ModConfigSpec.BooleanValue VERIFY_SLOT_DISPLAY_CACHE;
+	public static final ModConfigSpec.BooleanValue RESTART_DURING_LOAD;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -24,6 +26,10 @@ public final class JeiTunedConfig {
 		GRAM_INDEX = builder
 			.comment("Replace JEI's Lucene ingredient search storage with an n-gram index. Restart required.")
 			.define("gramIndex", true);
+		DEFER_PREFIX_INDEXES = builder
+			.comment("Build the @mod, #tag, %creative tab, ^colour and other prefixed search indexes over the frames",
+				"after JEI starts instead of all at once. Searching before one is done finishes it on the spot.")
+			.define("deferPrefixIndexes", true);
 		builder.pop();
 		builder.push("brewing");
 		BREWING_INDEX = builder
@@ -50,6 +56,9 @@ public final class JeiTunedConfig {
 		VERIFY_SLOT_DISPLAY_CACHE = builder
 			.comment("Resolve every cached slot display again and log any difference. Slow; for bug reports.")
 			.define("verifySlotDisplayCache", false);
+		RESTART_DURING_LOAD = builder
+			.comment("Restart JEI once while it loads in the background, as a datapack reload would. For testing.")
+			.define("restartDuringLoad", false);
 		builder.pop();
 		SPEC = builder.build();
 	}

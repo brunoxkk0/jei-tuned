@@ -19,14 +19,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Collection;
 
 /**
- * JEI builds its tooltip search index ({@code $} prefix) while joining a world, generating every item's
- * tooltip up front. That index is replaced by one that fills in over the following frames and finishes
- * immediately whenever it is read.
+ * JEI builds every prefixed search index ({@code $} tooltips, {@code @} mods, {@code #} tags, {@code %}
+ * creative tabs, {@code ^} colours...) while joining a world. Each is replaced by one that fills in over
+ * the following frames and finishes immediately whenever it is read. Plain name search is built as usual.
  */
 @Mixin(value = ElementSearch.class, remap = false)
 public abstract class ElementSearchMixin {
 	@Unique
 	private static final char JEITUNED_TOOLTIP_PREFIX = '$';
+	/** Plain name search stays immediate: it is what most searches use. */
+	@Unique
+	private static final char JEITUNED_NO_PREFIX = '\0';
 
 	@Inject(method = "createSearchable", at = @At("HEAD"), cancellable = true)
 	private static void jeituned$deferTooltipIndex(
@@ -34,9 +37,14 @@ public abstract class ElementSearchMixin {
 		Collection<IListElementInfo<?>> infos,
 		CallbackInfoReturnable<PrefixedSearchable<IListElementInfo<?>, IListElement<?>>> callback
 	) {
-		if (prefixInfo.getPrefix() != JEITUNED_TOOLTIP_PREFIX
-			|| prefixInfo.getMode() == SearchMode.DISABLED
-			|| !JeiTunedConfig.DEFER_TOOLTIP_INDEX.getAsBoolean()) {
+		char prefix = prefixInfo.getPrefix();
+		if (prefix == JEITUNED_NO_PREFIX || prefixInfo.getMode() == SearchMode.DISABLED) {
+			return;
+		}
+		boolean defer = prefix == JEITUNED_TOOLTIP_PREFIX
+			? JeiTunedConfig.DEFER_TOOLTIP_INDEX.getAsBoolean()
+			: JeiTunedConfig.DEFER_PREFIX_INDEXES.getAsBoolean();
+		if (!defer) {
 			return;
 		}
 		ISearchStorage<IListElement<?>> storage = prefixInfo.createStorageBuilder().build();

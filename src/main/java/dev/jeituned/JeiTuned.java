@@ -1,5 +1,6 @@
 package dev.jeituned;
 
+import dev.jeituned.startup.ClientWork;
 import dev.jeituned.tooltip.TooltipIndexer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -14,5 +15,6 @@ public final class JeiTuned {
 	public JeiTuned(ModContainer container) {
 		container.registerConfig(ModConfig.Type.CLIENT, JeiTunedConfig.SPEC);
 		NeoForge.EVENT_BUS.addListener(TooltipIndexer::onRenderFrame);
+		NeoForge.EVENT_BUS.addListener(ClientWork::onRenderFrame);
 	}
 }

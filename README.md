@@ -10,7 +10,8 @@ and can be switched off in the config.
 
 | Area | JEI behaviour | JEI Tuned |
 |---|---|---|
-| Startup | JEI loads on the client thread while you join, holding the join for ~10 s | Ingredients and recipes load on a background thread; the client thread is held ~2 ms at join and ~1.8 s when JEI is ready. JEI appears a few seconds after you are in the world |
+| Startup | JEI loads on the client thread while you join, holding the join for ~10 s | JEI loads on a background thread. Mod plugin callbacks still run on the client thread, one at a time in short per-frame slices; only JEI's own recipe registration runs off it. The join is held ~2 ms; JEI appears a few seconds after you are in the world |
+| Prefixed search indexes (`@`, `#`, `%`, `^`) | Built while JEI starts | Built over the frames after it starts, like the tooltip index |
 | Ingredient search | Lucene wildcard query (`*token*`), which scans every indexed term | n-gram index registered through JEI's own `IAdvancedSearchRegistration` API; only keys sharing the token's rarest trigram are checked |
 | Enchanting (anvil) recipes | Each slot change on JEI's fake anvil copies every slot for a client sync that never happens | The fake anvil skips that sync while it has no listener and no synchronizer |
 | Potion recipes | Each candidate recipe is compared against all known ones (quadratic) | Hash lookup |
@@ -26,10 +27,18 @@ Measured in a ~300 mod pack (NeoForge 26.1.2, JEI 29.54.0.123), joining a world:
 | `Starting JEI` total | 22.8–24.7 s | 9.7–10.1 s |
 | Search benchmark (60k keys, 471 queries × 5) | 12.5 s | 34 ms |
 
-With `startup.backgroundLoad` (default) none of that `Starting JEI` time holds the join any more: the
-client thread is held 2 ms when JEI is asked to start and ~1.8 s when it is ready, about 15 s later.
-Steps that touch OpenGL (recipe category constructors, baking a font glyph) are run on the client thread.
-If the background load fails, JEI Tuned logs it and falls back to JEI's normal start.
+With `startup.backgroundLoad` (default) none of that `Starting JEI` time holds the join any more. In the
+pack above, the client thread is held 2 ms when JEI is asked to start; afterwards it spends ~3.4 s on
+mod plugin callbacks spread over frames (the longest single call, JEI's creative-tab item list, ~1–1.3 s)
+and ~1.5 s building the runtime and GUI. JEI is ready 11–18 s after joining, depending on how busy the
+client is loading the world.
+
+How it stays safe:
+- Mod plugins are written for the client thread, so every plugin callback is handed back to it, one plugin
+  per call. Only recipe registration by JEI's own plugins (vanilla and tag info recipes) runs off it.
+- Baking a font glyph, which uploads to a texture, is done on the client thread when the loader needs one.
+- Leaving the world or reloading datapacks while JEI loads stops the load at its next step and discards it.
+- If the background load fails, JEI Tuned logs it and falls back to JEI's normal start.
 
 The tooltip index then finishes in the background (about 15 s in the pack above). Slices pause while Shift,
 Ctrl or Alt is held, because many mods add extra tooltip lines then.
@@ -49,12 +58,14 @@ Client-side only. Safe to leave out of a dedicated server.
 | Key | Default | Effect |
 |---|---|---|
 | `startup.backgroundLoad` | `true` | Load JEI's ingredients and recipes on a background thread instead of holding the join |
+| `search.deferPrefixIndexes` | `true` | Build the `@`, `#`, `%`, `^`… search indexes after JEI starts, a slice per frame |
 | `search.gramIndex` | `true` | Use the n-gram search index instead of JEI's Lucene storage |
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
 | `anvil.skipFakeMenuSync` | `true` | Skip slot syncing on JEI's fake anvil |
 | `tooltips.deferIndex` | `true` | Build the `$` tooltip search index after joining, a slice per frame |
 | `recipes.slotDisplayCache` | `true` | Resolve each repeated vanilla tag/composite slot display once while recipes register |
 | `debug.verifySlotDisplayCache` | `false` | Re-resolve every cache hit and log differences (slow; for bug reports) |
+| `debug.restartDuringLoad` | `false` | Restart JEI once while it loads in the background, as a datapack reload would (testing) |
 
 ## Building
 

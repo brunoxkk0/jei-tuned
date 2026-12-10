@@ -92,6 +92,7 @@ public abstract class JeiStarterMixin {
 	@Unique private int jeituned$generation;
 	@Unique private boolean jeituned$loading;
 	@Unique private boolean jeituned$synchronous;
+	@Unique private static boolean jeituned$restartTested;
 
 	/** What the background phase builds, plus the stop callbacks it collected. */
 	@Unique
@@ -142,13 +143,19 @@ public abstract class JeiStarterMixin {
 		jeituned$LOGGER.info("Loading JEI in the background (client thread held {} ms)", (System.nanoTime() - startNanos) / 1_000_000);
 
 		BackgroundStart.run(
-			() -> jeituned$buildCore(registryAccess, contextMap),
+			() -> {
+				dev.jeituned.startup.ClientWork.beginLoad();
+				return jeituned$buildCore(registryAccess, contextMap);
+			},
 			(core, error) -> minecraft.execute(() -> jeituned$finish(generation, startNanos, core, error))
 		);
 	}
 
 	@Inject(method = "stop", at = @At("HEAD"))
 	private void jeituned$cancelBackgroundLoad(CallbackInfo ci) {
+		if (jeituned$loading) {
+			dev.jeituned.startup.ClientWork.cancelPending();
+		}
 		jeituned$generation++;
 		jeituned$loading = false;
 	}
@@ -161,7 +168,13 @@ public abstract class JeiStarterMixin {
 		SubtypeManager subtypeManager = PluginLoader.registerSubtypes(data);
 		IngredientManager ingredientManager = PluginLoader.registerIngredients(data, subtypeManager, colorHelper, contextMap);
 		callbacks.add(ingredientManager::onRuntimeStopped);
+		if (JeiTunedConfig.RESTART_DURING_LOAD.getAsBoolean() && !jeituned$restartTested) {
+			jeituned$restartTested = true;
+			jeituned$LOGGER.warn("debug.restartDuringLoad: restarting JEI while it loads in the background");
+			Minecraft.getInstance().execute(Internal::restartJei);
+		}
 
+		jeituned$checkCancelled();
 		FocusFactory focusFactory = new FocusFactory(ingredientManager);
 		CodecHelper codecHelper = new CodecHelper(ingredientManager, focusFactory);
 
@@ -175,6 +188,7 @@ public abstract class JeiStarterMixin {
 			focusFactory, codecHelper, ingredientManager, subtypeManager, contextMap);
 		callbacks.add(jeiHelpers::onRuntimeStopped);
 
+		jeituned$checkCancelled();
 		ISearchStorageBuilderFactory searchStorageBuilderFactory = PluginLoader.createSearchStorageFactory(plugins);
 		RecipeManager recipeManager = PluginLoader.createRecipeManager(plugins, vanillaPlugin, recipeCategorySortingConfig,
 			jeiHelpers, ingredientManager, contextMap);
@@ -184,6 +198,14 @@ public abstract class JeiStarterMixin {
 
 		return new Core(ingredientManager, jeiHelpers, editModeConfig, searchStorageBuilderFactory, recipeManager,
 			recipeTransferManager, callbacks);
+	}
+
+	/** Ends a stopped load early; its result would be discarded anyway. */
+	@Unique
+	private static void jeituned$checkCancelled() {
+		if (dev.jeituned.startup.ClientWork.isCancelled()) {
+			throw new java.util.concurrent.CancellationException("JEI load was stopped");
+		}
 	}
 
 	@Unique
@@ -245,8 +267,8 @@ public abstract class JeiStarterMixin {
 		running = true;
 
 		long now = System.nanoTime();
-		jeituned$LOGGER.info("JEI ready {} ms after it was asked to start (client thread held {} ms for the runtime)",
-			(now - startNanos) / 1_000_000, (now - finishNanos) / 1_000_000);
+		jeituned$LOGGER.info("JEI ready {} ms after it was asked to start (client thread held {} ms for the runtime; plugins: {})",
+			(now - startNanos) / 1_000_000, (now - finishNanos) / 1_000_000, dev.jeituned.startup.ClientWork.takeStats());
 		verifyClientRecipes(minecraft);
 	}
 }

@@ -4,8 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.jeituned.JeiTunedConfig;
 import dev.jeituned.display.SlotDisplayCache;
-import dev.jeituned.startup.BackgroundStart;
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.library.config.RecipeCategorySortingConfig;
 import mezz.jei.library.ingredients.IIngredientManagerInternal;
@@ -40,19 +38,5 @@ public abstract class PluginLoaderMixin {
 		} finally {
 			SlotDisplayCache.close();
 		}
-	}
-
-	/**
-	 * Recipe category constructors build GUI pieces and measure text, so they run on the client
-	 * thread even when JEI loads in the background. They are quick; recipe registration is not.
-	 */
-	@WrapMethod(method = "createRecipeCategories")
-	private static List<IRecipeCategory<?>> jeituned$categoriesOnClientThread(
-		List<IModPlugin> plugins,
-		VanillaPlugin vanillaPlugin,
-		JeiHelpers jeiHelpers,
-		Operation<List<IRecipeCategory<?>>> original
-	) {
-		return BackgroundStart.onClientThread(() -> original.call(plugins, vanillaPlugin, jeiHelpers));
 	}
 }

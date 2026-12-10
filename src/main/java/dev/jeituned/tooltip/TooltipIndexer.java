@@ -1,5 +1,8 @@
 package dev.jeituned.tooltip;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.apache.logging.log4j.LogManager;
@@ -18,22 +21,43 @@ public final class TooltipIndexer {
 	private static final Logger LOGGER = LogManager.getLogger("JEI Tuned");
 	private static final long SLICE_NANOS = 4_000_000L;
 
-	private static @Nullable WeakReference<DeferredSearchStorage<?, ?>> current;
+	/** Pending indexes in build order: other prefixes first, the costly tooltip index last. */
+	private static final List<WeakReference<DeferredSearchStorage<?, ?>>> PENDING = new ArrayList<>();
 
 	private TooltipIndexer() {
 	}
 
+	/** A rebuilt index replaces the pending one with the same prefix. */
 	public static synchronized void schedule(DeferredSearchStorage<?, ?> storage) {
-		current = new WeakReference<>(storage);
-		LOGGER.info("Deferred JEI tooltip search index for {} ingredients", storage.total());
+		PENDING.removeIf(ref -> {
+			DeferredSearchStorage<?, ?> other = ref.get();
+			return other == null || other.prefix() == storage.prefix();
+		});
+		boolean tooltips = storage.prefix() == '$';
+		if (tooltips) {
+			PENDING.add(new WeakReference<>(storage));
+		} else {
+			int index = 0;
+			while (index < PENDING.size() && !isTooltips(PENDING.get(index).get())) {
+				index++;
+			}
+			PENDING.add(index, new WeakReference<>(storage));
+		}
+		LOGGER.info("Deferred JEI '{}' search index for {} ingredients", storage.prefix(), storage.total());
+	}
+
+	private static boolean isTooltips(@Nullable DeferredSearchStorage<?, ?> storage) {
+		return storage != null && storage.prefix() == '$';
 	}
 
 	public static void onRenderFrame(RenderFrameEvent.Post event) {
 		DeferredSearchStorage<?, ?> storage;
 		synchronized (TooltipIndexer.class) {
-			storage = current == null ? null : current.get();
+			storage = null;
+			while (!PENDING.isEmpty() && (storage = PENDING.getFirst().get()) == null) {
+				PENDING.removeFirst();
+			}
 			if (storage == null) {
-				current = null;
 				return;
 			}
 		}
@@ -51,10 +75,9 @@ public final class TooltipIndexer {
 	}
 
 	private static synchronized void finished(DeferredSearchStorage<?, ?> storage) {
-		if (current != null && current.get() == storage) {
-			current = null;
-			LOGGER.info("JEI tooltip search index ready: {} ingredients, {} ms of work spread over frames",
-				storage.total(), storage.workNanos() / 1_000_000);
+		if (PENDING.removeIf(ref -> ref.get() == storage)) {
+			LOGGER.info("JEI '{}' search index ready: {} ingredients, {} ms of work spread over frames",
+				storage.prefix(), storage.total(), storage.workNanos() / 1_000_000);
 		}
 	}
 }
