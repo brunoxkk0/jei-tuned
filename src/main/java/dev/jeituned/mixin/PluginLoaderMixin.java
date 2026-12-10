@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.jeituned.JeiTunedConfig;
 import dev.jeituned.display.SlotDisplayCache;
+import dev.jeituned.display.UidCache;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.library.config.RecipeCategorySortingConfig;
 import mezz.jei.library.ingredients.IIngredientManagerInternal;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import java.util.List;
 
-/** Keeps {@link SlotDisplayCache} open only while JEI builds its recipe manager. */
+/** Keeps the registration caches open only while JEI builds its recipe manager. */
 @Mixin(value = PluginLoader.class, remap = false)
 public abstract class PluginLoaderMixin {
 	@WrapMethod(method = "createRecipeManager")
@@ -29,14 +30,18 @@ public abstract class PluginLoaderMixin {
 		ContextMap contextMap,
 		Operation<RecipeManager> original
 	) {
-		if (!JeiTunedConfig.SLOT_DISPLAY_CACHE.getAsBoolean()) {
-			return original.call(plugins, vanillaPlugin, recipeCategorySortingConfig, jeiHelpers, ingredientManager, contextMap);
+		boolean verify = JeiTunedConfig.VERIFY_CACHES.getAsBoolean();
+		if (JeiTunedConfig.SLOT_DISPLAY_CACHE.getAsBoolean()) {
+			SlotDisplayCache.open(verify);
 		}
-		SlotDisplayCache.open(JeiTunedConfig.VERIFY_SLOT_DISPLAY_CACHE.getAsBoolean());
+		if (JeiTunedConfig.UID_CACHE.getAsBoolean()) {
+			UidCache.open(verify);
+		}
 		try {
 			return original.call(plugins, vanillaPlugin, recipeCategorySortingConfig, jeiHelpers, ingredientManager, contextMap);
 		} finally {
 			SlotDisplayCache.close();
+			UidCache.close();
 		}
 	}
 }
