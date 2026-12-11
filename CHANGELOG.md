@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The loading notice always shows "Loading JEI... Ns" and the current step, also with vanillapass,
+  which now leaves the notice to JEI Tuned.
+
 ## [1.4.3-mc1.21.1] - 2026-12-10
 
 ### Fixed
