@@ -49,7 +49,8 @@ public abstract class PluginCallerMixin {
 		if (BackgroundStart.isLoaderThread() && ClientWork.isCancelled()) {
 			return;
 		}
-		if (!BackgroundStart.isLoaderThread() || jeituned$isJeiRecipeRegistration(title, plugin)) {
+		if (!BackgroundStart.isLoaderThread() || jeituned$isJeiRecipeRegistration(title, plugin)
+			|| jeituned$isAllowedOffClient(title, plugin)) {
 			original.call(func, plugin);
 			return;
 		}
@@ -71,6 +72,24 @@ public abstract class PluginCallerMixin {
 			}
 			return null;
 		});
+	}
+
+	/** Registration phases a configured plugin may run on the loader thread; runtime and GUI phases never do. */
+	@Unique
+	private static final java.util.Set<String> LOADER_THREAD_PHASES = java.util.Set.of(
+		REGISTERING_RECIPES, "Registering recipe catalysts", "Registering advanced plugins");
+
+	@Unique
+	private static boolean jeituned$isAllowedOffClient(String title, Object plugin) {
+		if (!LOADER_THREAD_PHASES.contains(title)) {
+			return false;
+		}
+		String uid = ((IModPlugin) plugin).getPluginUid().toString();
+		if (!JeiTunedConfig.LOADER_THREAD_PLUGINS.get().contains(uid)) {
+			return false;
+		}
+		LOGGER.debug("{}: {} runs on the loader thread", title, uid);
+		return true;
 	}
 
 	@Unique

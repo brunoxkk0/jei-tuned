@@ -10,10 +10,12 @@
     "CreativeModeTabMixin",
     "CreativeModeTabsAccessor",
     "ElementSearchMixin",
+    "IngredientFilterMixin",
     "ErrorUtilMixin",
     "FontSetMixin",
     "ItemDisplayParametersMixin",
     "ItemStackListFactoryMixin",
+    "JeiGuiStarterMixin",
     "JeiStarterMixin",
     "PluginCallerMixin"
   ],

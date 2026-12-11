@@ -14,6 +14,7 @@ public final class JeiTunedConfig {
 	public static final ModConfigSpec.IntValue OPEN_INVENTORY_AFTER_READY;
 	public static final ModConfigSpec.BooleanValue LOADING_BANNER;
 	public static final ModConfigSpec.BooleanValue SHARE_CREATIVE_TABS;
+	public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> LOADER_THREAD_PLUGINS;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -28,6 +29,21 @@ public final class JeiTunedConfig {
 		SHARE_CREATIVE_TABS = builder
 			.comment("Build the creative tabs once, for JEI and the creative inventory, so the first creative inventory does not freeze.")
 			.define("shareCreativeTabs", true);
+		LOADER_THREAD_PLUGINS = builder
+			.comment("JEI plugins (by plugin id) whose recipe, catalyst and advanced registration runs on the background thread",
+				"instead of the client thread. These calls can each freeze a frame for a second or more; list only plugins",
+				"known to work off the client thread. Remove one if its recipes go missing or JEI fails to load.")
+			.defineListAllowEmpty("loaderThreadPlugins", java.util.List.of(
+				"create:jei_plugin",
+				"irons_spellbooks:jei_plugin",
+				"farmersdelight:jei_plugin",
+				"tconstruct:jei_plugin",
+				"silentgear:plugin/main",
+				"twilightforest:jei_plugin",
+				"jeresources:minecraft",
+				"industrialforegoing:default",
+				"extendedterminal:jei_plugin"
+			), () -> "", value -> value instanceof String);
 		builder.pop();
 		builder.push("search");
 		GRAM_INDEX = builder
