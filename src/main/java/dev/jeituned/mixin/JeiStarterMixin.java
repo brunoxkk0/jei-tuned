@@ -146,9 +146,15 @@ public abstract class JeiStarterMixin {
 		BackgroundStart.run(
 			() -> {
 				dev.jeituned.startup.ClientWork.beginLoad();
-				return jeituned$buildCore(registryAccess, contextMap);
+				Core core = jeituned$buildCore(registryAccess, contextMap);
+				try {
+					return new dev.jeituned.startup.LoadResult<>(core, jeituned$buildRuntime(core));
+				} catch (RuntimeException | Error failure) {
+					core.stopCallbacks().forEach(IStopCallback::onRuntimeStopped);
+					throw failure;
+				}
 			},
-			(core, error) -> minecraft.execute(() -> jeituned$finish(generation, startNanos, core, error))
+			(ready, error) -> minecraft.execute(() -> jeituned$finish(generation, startNanos, ready, error))
 		);
 	}
 
@@ -156,6 +162,7 @@ public abstract class JeiStarterMixin {
 	private void jeituned$cancelBackgroundLoad(CallbackInfo ci) {
 		dev.jeituned.status.LoadingStatus.idle();
 		dev.jeituned.tooltip.TooltipIndexer.clear();
+		dev.jeituned.startup.PrebuiltIngredientList.clear();
 		if (jeituned$loading) {
 			dev.jeituned.startup.ClientWork.cancelPending();
 		}
@@ -211,10 +218,76 @@ public abstract class JeiStarterMixin {
 		}
 	}
 
+	/**
+	 * Registers and sends the runtime from the loader thread, so each plugin's call is handed to the
+	 * client thread in its own frame slice (PluginCallerMixin) instead of all of them in one frame.
+	 * JEI's ingredient list is made here first, off the client thread.
+	 */
 	@Unique
-	private void jeituned$finish(int generation, long startNanos, Core core, Throwable error) {
+	private JeiRuntime jeituned$buildRuntime(Core core) {
+		jeituned$checkCancelled();
+		JeiHelpers jeiHelpers = core.jeiHelpers();
+		dev.jeituned.status.LoadingStatus.phase("Building ingredient list");
+		long listStart = System.nanoTime();
+		dev.jeituned.startup.PrebuiltIngredientList.build(core.ingredientManager(), jeiHelpers.getModIdHelper(),
+			jeiHelpers.getColorHelper(), core.searchStorageBuilderFactory());
+		jeituned$LOGGER.info("Built JEI's ingredient list and search off the client thread in {} ms", (System.nanoTime() - listStart) / 1_000_000);
+
+		jeituned$checkCancelled();
+		IScreenHelper screenHelper = PluginLoader.createGuiScreenHelper(plugins, jeiHelpers, core.ingredientManager());
+		RuntimeRegistration runtimeRegistration = new RuntimeRegistration(
+			core.recipeManager(), jeiHelpers, core.editModeConfig(), core.ingredientManager(),
+			core.recipeTransferManager(), screenHelper, core.searchStorageBuilderFactory());
+		try {
+			return jeituned$registerAndSend(core, screenHelper, runtimeRegistration);
+		} catch (RuntimeException | Error failure) {
+			// Plugins may already hold parts of this runtime (JEI's GUI registers its event handlers).
+			Minecraft.getInstance().execute(this::jeituned$sendRuntimeUnavailable);
+			throw failure;
+		}
+	}
+
+	@Unique
+	private JeiRuntime jeituned$registerAndSend(Core core, IScreenHelper screenHelper, RuntimeRegistration runtimeRegistration) {
+		JeiHelpers jeiHelpers = core.jeiHelpers();
+		PluginCaller.callOnPlugins("Registering Runtime", plugins, p -> p.registerRuntime(runtimeRegistration));
+		jeituned$checkCancelled();
+
+		JeiRuntime jeiRuntime = new JeiRuntime(
+			core.recipeManager(),
+			core.ingredientManager(),
+			Internal.getKeyMappings(),
+			jeiHelpers,
+			screenHelper,
+			core.recipeTransferManager(),
+			core.editModeConfig(),
+			runtimeRegistration.getIngredientListOverlay(),
+			runtimeRegistration.getBookmarkOverlay(),
+			runtimeRegistration.getBookmarkManager(),
+			runtimeRegistration.getRecipesGui(),
+			runtimeRegistration.getIngredientFilter(),
+			configManagerForPlugins
+		);
+		PluginCaller.callOnPlugins("Sending Runtime", plugins, p -> p.onRuntimeAvailable(jeiRuntime));
+		jeituned$checkCancelled();
+		return jeiRuntime;
+	}
+
+	/** What JEI's stop tells plugins; for a runtime built in the background that is never published. Client thread. */
+	@Unique
+	private void jeituned$sendRuntimeUnavailable() {
+		PluginCaller.callOnPlugins("Sending Runtime Unavailable", plugins, IModPlugin::onRuntimeUnavailable);
+	}
+
+	@Unique
+	private void jeituned$finish(int generation, long startNanos, dev.jeituned.startup.LoadResult<Core> ready, Throwable error) {
+		dev.jeituned.startup.PrebuiltIngredientList.clear();
+		Core core = ready != null ? ready.core() : null;
 		if (generation != jeituned$generation) {
 			jeituned$LOGGER.info("Discarding a JEI background load that was stopped before it finished");
+			if (ready != null) {
+				jeituned$sendRuntimeUnavailable();
+			}
 			if (core != null) {
 				core.stopCallbacks().forEach(IStopCallback::onRuntimeStopped);
 			}
@@ -224,6 +297,9 @@ public abstract class JeiStarterMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 
 		if (error != null || minecraft.level == null) {
+			if (ready != null) {
+				jeituned$sendRuntimeUnavailable();
+			}
 			if (core != null) {
 				core.stopCallbacks().forEach(IStopCallback::onRuntimeStopped);
 			}
@@ -248,36 +324,12 @@ public abstract class JeiStarterMixin {
 
 		long finishNanos = System.nanoTime();
 		stopCallbacks.addAll(core.stopCallbacks());
-		JeiHelpers jeiHelpers = core.jeiHelpers();
-		IScreenHelper screenHelper = PluginLoader.createGuiScreenHelper(plugins, jeiHelpers, core.ingredientManager());
-
-		RuntimeRegistration runtimeRegistration = new RuntimeRegistration(
-			core.recipeManager(), jeiHelpers, core.editModeConfig(), core.ingredientManager(),
-			core.recipeTransferManager(), screenHelper, core.searchStorageBuilderFactory());
-		PluginCaller.callOnPlugins("Registering Runtime", plugins, p -> p.registerRuntime(runtimeRegistration));
-
-		JeiRuntime jeiRuntime = new JeiRuntime(
-			core.recipeManager(),
-			core.ingredientManager(),
-			Internal.getKeyMappings(),
-			jeiHelpers,
-			screenHelper,
-			core.recipeTransferManager(),
-			core.editModeConfig(),
-			runtimeRegistration.getIngredientListOverlay(),
-			runtimeRegistration.getBookmarkOverlay(),
-			runtimeRegistration.getBookmarkManager(),
-			runtimeRegistration.getRecipesGui(),
-			runtimeRegistration.getIngredientFilter(),
-			configManagerForPlugins
-		);
-		PluginCaller.callOnPlugins("Sending Runtime", plugins, p -> p.onRuntimeAvailable(jeiRuntime));
-		Internal.setRuntime(jeiRuntime);
+		Internal.setRuntime(ready.runtime());
 		running = true;
 		dev.jeituned.status.LoadingStatus.ready();
 
 		long now = System.nanoTime();
-		jeituned$LOGGER.info("JEI ready {} ms after it was asked to start (client thread held {} ms for the runtime; plugins: {})",
+		jeituned$LOGGER.info("JEI ready {} ms after it was asked to start (client thread held {} ms to publish it; plugins: {})",
 			(now - startNanos) / 1_000_000, (now - finishNanos) / 1_000_000, dev.jeituned.startup.ClientWork.takeStats());
 		verifyClientRecipes(minecraft);
 	}

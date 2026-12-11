@@ -24,6 +24,8 @@ neoForge {
 
 dependencies {
     implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // JEI's IngredientFilter has a field typed from it; javac needs it to read that class.
+    compileOnly "net.mezzdev.config:mezz_config-${minecraft_version}-config-api:0.7.1"
 
     testImplementation "net.neoforged:testframework:${neoforge_version}"
     testImplementation "org.mockito:mockito-core:5.20.0"
