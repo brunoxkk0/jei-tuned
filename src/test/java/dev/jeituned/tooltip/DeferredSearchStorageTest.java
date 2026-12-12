@@ -103,12 +103,21 @@ class DeferredSearchStorageTest {
 		for (int i = 0; i < 300; i++) {
 			tokens.add(word(random, 1 + random.nextInt(4)).trim());
 		}
+		// Searching a partial index answers from what is indexed so far: never a wrong result, never forced.
+		for (String token : tokens) {
+			if (!token.isEmpty()) {
+				Set<Value> partial = search(deferred, token);
+				assertTrue(search(expected, token).containsAll(partial), () -> "token '" + token + "'");
+			}
+		}
+		assertFalse(deferred.isDone(), "searching must not force the whole index");
+
+		assertTrue(deferred.indexUntil(Long.MAX_VALUE));
 		for (String token : tokens) {
 			if (!token.isEmpty()) {
 				assertEquals(search(expected, token), search(deferred, token), () -> "token '" + token + "'");
 			}
 		}
-		assertTrue(deferred.isDone(), "reading must finish the index");
 		assertEquals(all(expected), all(deferred));
 	}
 
@@ -155,6 +164,7 @@ class DeferredSearchStorageTest {
 		expected.put("hij abc", extra);
 		deferred.put("hij abc", extra);
 		assertFalse(deferred.isDone(), "writes must not force the whole index");
+		assertEquals(all(expected), all(deferred));
 		for (String token : List.of("a", "ab", "abc", "hij", "é", "f g", "re", "re [")) {
 			assertEquals(search(expected, token), search(deferred, token), token);
 		}

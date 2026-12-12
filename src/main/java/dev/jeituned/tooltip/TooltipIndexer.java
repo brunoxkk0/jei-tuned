@@ -83,10 +83,25 @@ public final class TooltipIndexer {
 		}
 	}
 
-	private static synchronized void finished(DeferredSearchStorage<?, ?> storage) {
-		if (PENDING.removeIf(ref -> ref.get() == storage)) {
+	/** The ingredient filter searching these indexes, refreshed when one is done: it may hold partial results. */
+	private static WeakReference<Runnable> filterRefresh = new WeakReference<>(null);
+
+	public static synchronized void setFilterRefresh(Runnable refresh) {
+		filterRefresh = new WeakReference<>(refresh);
+	}
+
+	private static void finished(DeferredSearchStorage<?, ?> storage) {
+		Runnable refresh;
+		synchronized (TooltipIndexer.class) {
+			if (!PENDING.removeIf(ref -> ref.get() == storage)) {
+				return;
+			}
 			LOGGER.info("JEI '{}' search index ready: {} ingredients, {} ms of work spread over frames",
 				storage.prefix(), storage.total(), storage.workNanos() / 1_000_000);
+			refresh = filterRefresh.get();
+		}
+		if (refresh != null) {
+			refresh.run();
 		}
 	}
 }

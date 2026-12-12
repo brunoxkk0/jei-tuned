@@ -16,8 +16,9 @@ import java.util.function.Function;
 /**
  * A search storage whose strings are computed later, a slice at a time, instead of all at once.
  * <p>
- * Reads first compute whatever is still pending, so any caller sees exactly the storage an eager build
- * would have produced; background slices only move the cost earlier. Writes do not need that: results are
+ * Searches answer from what is indexed so far, and the ingredient filter searches again once the index is
+ * done ({@link TooltipIndexer}); other reads first compute whatever is still pending, so they see exactly the
+ * storage an eager build would have produced. Writes do not need that: results are
  * sets, so a value put now or a pending entry indexed later end up the same, and a removed value is simply
  * dropped from the pending entries too.
  */
@@ -108,7 +109,8 @@ public final class DeferredSearchStorage<T, I> implements ISearchStorage<I> {
 
 	@Override
 	public synchronized void getSearchResults(String token, Consumer<Collection<I>> resultsConsumer) {
-		indexAll();
+		// Searches answer from what is indexed so far: finishing a tooltip index on the spot froze slow
+		// machines for half a minute. The ingredient filter is refreshed when the index is done.
 		delegate.getSearchResults(token, resultsConsumer);
 	}
 
