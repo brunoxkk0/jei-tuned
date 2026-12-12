@@ -9,6 +9,7 @@ version = "${version}"
 displayName = "JEI Tuned"
 authors = "brunoxkk0"
 displayURL = "${repoUrl}"
+logoFile = "jeituned_logo.png"
 description = '''
 Speeds up Just Enough Items when joining a world: a faster ingredient search index, quicker enchanting
 and potion recipe setup, and a tooltip search index built in the background. Pure Java: no GPU, no native
