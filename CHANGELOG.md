@@ -6,9 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-12
+
+### Added
+- `startup.loaderThreadPlugins`: JEI plugins whose recipe, catalyst and advanced registration runs on the
+  loader thread instead of the client thread. The default lists heavy plugins known to work there (Create,
+  Iron's Spellbooks, Farmer's Delight, Tinkers' Construct and others).
+
 ### Changed
 - The loading notice always shows "Loading JEI... Ns" and the current step, also with vanillapass,
   which now leaves the notice to JEI Tuned.
+- JEI's item list is made on the loader thread, and each creative tab it needs is built on the client
+  thread on its own, in vanilla's order, instead of every tab in one frame.
+- JEI's ingredient list and name search index are built on the loader thread, and the runtime is
+  registered and sent to plugins from there, one plugin call per frame slice. Publishing JEI no longer
+  holds one long frame.
+
+### Fixed
+- A search typed before a deferred index (`$`, `#`, `@`…) was done finished that whole index on the
+  client thread, freezing slower machines for half a minute right after JEI appeared. Searches now answer
+  from what is indexed so far, and JEI's list searches again when each index is done.
 
 ## [1.4.2] - 2026-12-10
 

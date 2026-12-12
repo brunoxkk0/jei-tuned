@@ -35,7 +35,11 @@ client is loading the world.
 
 How it stays safe:
 - Mod plugins are written for the client thread, so every plugin callback is handed back to it, one plugin
-  per call. Only recipe registration by JEI's own plugins (vanilla and tag info recipes) runs off it.
+  per call. Only JEI's own recipe registration, JEI's item list and the plugins listed in
+  `startup.loaderThreadPlugins` run off it. Each creative tab JEI's item list needs is still built on the
+  client thread, one per call.
+- JEI's ingredient list and name search index are built on the loader thread, and the runtime is registered
+  and sent to plugins from there, so publishing JEI no longer holds one long frame.
 - Baking a font glyph, which uploads to a texture, is done on the client thread when the loader needs one.
 - Leaving the world or reloading datapacks while JEI loads stops the load at its next step and discards it.
 - If the background load fails, JEI Tuned logs it and falls back to JEI's normal start.
@@ -60,6 +64,7 @@ Client-side only. Safe to leave out of a dedicated server.
 | `startup.backgroundLoad` | `true` | Load JEI's ingredients and recipes on a background thread instead of holding the join |
 | `startup.loadingBanner` | `true` | Show "Loading JEI..." and the current step on inventory screens while JEI loads |
 | `startup.shareCreativeTabs` | `true` | Build the creative tabs once for JEI and the creative inventory, so its first opening does not freeze |
+| `startup.loaderThreadPlugins` | Create, Iron's Spellbooks… | JEI plugins (by id) whose recipe, catalyst and advanced registration runs off the client thread; remove one if its recipes go missing |
 | `search.deferPrefixIndexes` | `true` | Build the `@`, `#`, `%`, `^`… search indexes after JEI starts, a slice per frame |
 | `search.gramIndex` | `true` | Use the n-gram search index instead of JEI's Lucene storage |
 | `brewing.index` | `true` | Hash lookup for duplicate potion recipes |
